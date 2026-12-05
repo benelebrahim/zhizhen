@@ -1,0 +1,24 @@
+# secrets — never commit real keys
+.env
+.env.*
+!.env.example
+backend/.env
+frontend/.env.local
+
+# node
+node_modules/
+.next/
+frontend/.next/
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# pilot data — never commit real CVs or Zhaopin QQ Group documents
+data/raw_cvs/
+*.pdf
+*.docx
+
+# os
+.DS_Store
