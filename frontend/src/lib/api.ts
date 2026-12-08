@@ -1,12 +1,29 @@
 import type {
   AuditResponse,
+  CandidateActiveSessionResponse,
+  CandidateSessionResponse,
+  CandidateSubmitRequest,
+  CandidateSubmitResponse,
+  CreateSessionRequest,
+  CreateSessionResponse,
+  DeleteWorkSampleResponse,
   DemoPresetResponse,
+  GenerateWorkSamplesResponse,
   HealthResponse,
+  IntegrityTelemetryRequest,
+  PublishSessionResponse,
+  SessionRecord,
+  SessionSummary,
+  SupportedLang,
   TaskEvaluationRequest,
   TaskEvaluationResponse,
+  TaskFormat,
+  UpdateWorkSampleRequest,
+  UpdateWorkSampleResponse,
+  WorkSampleSlotIndex,
 } from "@/types/api";
 
-const API_BASE_URL = (
+export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://127.0.0.1:8000"
 ).replace(/\/+$/, "");
 
@@ -18,14 +35,18 @@ async function parseErrorMessage(response: Response): Promise<string> {
     }
     if (Array.isArray(data?.detail) && data.detail.length > 0) {
       return data.detail
-        .map((item: { msg?: string }) => item.msg || "参数校验失败")
-        .join("；");
+        .map((item: { msg?: string }) => item.msg || "Validation failed")
+        .join("; ");
     }
   } catch {
     // Ignore JSON parse error
   }
-  return `请求失败（HTTP ${response.status}），请检查后端服务状态后重试。`;
+  return `Request failed (HTTP ${response.status})`;
 }
+
+// ============================================================================
+// Frozen V1 API Calls
+// ============================================================================
 
 export async function fetchHealth(): Promise<HealthResponse> {
   const res = await fetch(`${API_BASE_URL}/api/health`, {
@@ -38,11 +59,16 @@ export async function fetchHealth(): Promise<HealthResponse> {
   return res.json();
 }
 
-export async function fetchDemoPreset(): Promise<DemoPresetResponse> {
-  const res = await fetch(`${API_BASE_URL}/api/demo-preset`, {
-    method: "GET",
-    cache: "no-store",
-  });
+export async function fetchDemoPreset(
+  lang: SupportedLang = "zh"
+): Promise<DemoPresetResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/demo-preset?lang=${encodeURIComponent(lang)}`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res));
   }
@@ -54,6 +80,7 @@ export async function submitAudit(params: {
   resumeText?: string;
   jobDescription: string;
   targetRole: string;
+  lang?: SupportedLang;
 }): Promise<AuditResponse> {
   const formData = new FormData();
   if (params.resumeFile) {
@@ -64,6 +91,7 @@ export async function submitAudit(params: {
   }
   formData.append("job_description", params.jobDescription.trim());
   formData.append("target_role", params.targetRole.trim());
+  formData.append("lang", params.lang || "zh");
 
   const res = await fetch(`${API_BASE_URL}/api/audit`, {
     method: "POST",
@@ -87,6 +115,264 @@ export async function evaluateTask(
     body: JSON.stringify(payload),
   });
 
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+// ============================================================================
+// Dual-Portal Recruiter API Calls
+// ============================================================================
+
+export async function fetchSessions(): Promise<SessionSummary[]> {
+  const res = await fetch(`${API_BASE_URL}/api/sessions`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function createSession(
+  payload: CreateSessionRequest
+): Promise<CreateSessionResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/sessions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function fetchRecruiterSession(
+  sessionId: string
+): Promise<SessionRecord> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(sessionId)}/recruiter`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function generateWorkSamples(
+  sessionId: string,
+  params?: {
+    slot_index?: WorkSampleSlotIndex;
+    task_format?: TaskFormat;
+    lang?: SupportedLang;
+    count?: number;
+  }
+): Promise<GenerateWorkSamplesResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/work-samples/generate`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(params || {}),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function updateWorkSample(
+  sessionId: string,
+  slotIndex: WorkSampleSlotIndex,
+  payload: UpdateWorkSampleRequest
+): Promise<UpdateWorkSampleResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/work-samples/${slotIndex}`,
+    {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function deleteWorkSample(
+  sessionId: string,
+  slotIndex: WorkSampleSlotIndex
+): Promise<DeleteWorkSampleResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/work-samples/${slotIndex}`,
+    {
+      method: "DELETE",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function publishSession(
+  sessionId: string
+): Promise<PublishSessionResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(sessionId)}/publish`,
+    {
+      method: "POST",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+// ============================================================================
+// Sequential Two-Phase Candidate & Proctoring Telemetry API Calls
+// ============================================================================
+
+export async function fetchCandidateSession(
+  sessionId: string
+): Promise<CandidateSessionResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(sessionId)}/candidate`,
+    {
+      method: "GET",
+      cache: "no-store",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function beginCandidateAssessment(
+  sessionId: string
+): Promise<CandidateActiveSessionResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/candidate/begin`,
+    {
+      method: "POST",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function startCandidateAnswering(
+  sessionId: string
+): Promise<CandidateActiveSessionResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/candidate/start-answering`,
+    {
+      method: "POST",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function nextCandidateSample(
+  sessionId: string
+): Promise<CandidateActiveSessionResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/candidate/next-sample`,
+    {
+      method: "POST",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export function sendCandidateTelemetry(
+  sessionId: string,
+  payload: IntegrityTelemetryRequest,
+  preferBeacon = false
+): void {
+  const url = `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+    sessionId
+  )}/candidate/telemetry`;
+  const bodyStr = JSON.stringify(payload);
+
+  if (
+    preferBeacon &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.sendBeacon === "function"
+  ) {
+    try {
+      const blob = new Blob([bodyStr], { type: "application/json" });
+      if (navigator.sendBeacon(url, blob)) {
+        return;
+      }
+    } catch {
+      // Fall back to keepalive fetch
+    }
+  }
+
+  void fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: bodyStr,
+    keepalive: true,
+  }).catch(() => {
+    // Non-blocking telemetry
+  });
+}
+
+export async function submitCandidateAssessment(
+  sessionId: string,
+  payload: CandidateSubmitRequest
+): Promise<CandidateSubmitResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/candidate/submit`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    }
+  );
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res));
   }
