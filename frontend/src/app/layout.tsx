@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/i18n";
+import { ThemeProvider } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "职真 (ZhiZhen) — 企业级 AI 招聘真实性核验与反简历注水平台",
+  title: "智联招聘 · 职真 (ZhiZhen) — 企业人才核验与实战微测评平台",
   description:
-    "面向智联招聘企业客户的 AI 简历声明逐句溯源核验与 5 分钟微工位实战测评平台",
+    "Zhaopin Enterprise Recruitment Verification & 5-Minute Practical Role Assessment Platform",
 };
 
 export default function RootLayout({
@@ -15,8 +16,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN" dir="ltr" suppressHydrationWarning>
-      <body className="font-sans min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased transition-colors duration-150 dark:bg-[#0B1120] dark:text-[#F1F5F9]">
-        <LanguageProvider>{children}</LanguageProvider>
+      <body className="min-h-screen bg-[#F4F6F9] font-sans text-[#222222] antialiased transition-colors duration-150 dark:bg-[#0D1117] dark:text-[#F0F4F8]">
+        <ThemeProvider>
+          <LanguageProvider>{children}</LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

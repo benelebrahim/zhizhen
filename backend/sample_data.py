@@ -1,8 +1,10 @@
-"""Hardcoded 智联招聘 (Zhaopin) enterprise demo resume and JD dataset."""
+"""Hardcoded 智联招聘 (Zhaopin) enterprise demo resume and JD dataset (Bilingual ZH / EN)."""
 
-from backend.schemas import DemoPresetResponse
+from __future__ import annotations
 
-DEMO_PRESET = DemoPresetResponse(
+from backend.schemas import DemoPresetResponse, SupportedLang
+
+DEMO_PRESET_ZH = DemoPresetResponse(
     candidate_name="林子轩",
     target_role="高级后端 / AI 应用架构工程师（高并发微服务方向）",
     job_description="""【岗位名称】高级后端 / AI 应用架构工程师（北京/上海 · 28K-45K · 15薪）
@@ -50,6 +52,55 @@ DEMO_PRESET = DemoPresetResponse(
 - 2024 年校级优秀毕业生；大学英语四级（CET-4）。""",
 )
 
+DEMO_PRESET_EN = DemoPresetResponse(
+    candidate_name="Alex Lin",
+    target_role="Senior Backend & AI Application Architect (Distributed Microservices)",
+    job_description="""[Role] Senior Backend & AI Application Architect (Beijing / Shanghai · 28K-45K RMB · 15 Months)
+[Employer] Leading Enterprise HR SaaS & Intelligent Recruitment Platform (Zhaopin Verified Employer)
 
-def get_demo_preset() -> DemoPresetResponse:
-    return DEMO_PRESET
+[Key Responsibilities]
+1. Architect and optimize high-concurrency transaction and intelligent matching microservices with >= 99.95% availability;
+2. Lead MySQL sharding, Redis distributed caching, and Kafka stream stability governance—resolving hot keys, cache avalanche, and idempotency;
+3. Deliver enterprise LLM / RAG workflows including retrieval optimization, evaluation pipelines, and latency governance;
+4. Participate in design reviews, incident postmortems, and mentoring junior/mid-level engineers.
+
+[Requirements]
+1. Bachelor's degree or above in Computer Science or related field, 3+ years of distributed backend experience (Python / Go / Java);
+2. Deep understanding of MySQL InnoDB indexing, transaction isolation levels, locking mechanisms, and slow-query tuning;
+3. Solid command of Redis persistence, Sentinel/Cluster quorum boundaries, and distributed locking trade-offs;
+4. Hands-on production LLM / RAG deployment experience with clear evaluation metrics for recall, precision, and hallucination control;
+5. Pragmatic engineering rigor with transparent ownership boundaries and verifiable metrics.""",
+    resume_text="""Name: Alex Lin
+Target Role: Senior Backend & AI Application Architect
+Experience: 2 Years | Education: B.Eng. in Software Engineering (2022.09 - 2024.06)
+Contact: +86 138-xxxx-8921 | alex.lin.dev@example.com
+
+[Summary]
+2 years of full-stack and distributed systems architecture experience specializing in ultra-high-concurrency microservices, LLM RAG engines, and extreme database kernel optimization. Proven track record of single-handedly building 10M QPS platforms from scratch.
+
+[Work Experience]
+2024.07 - 2026.08 | Yunfan SmartTech Co., Ltd. (Team size ~35) | Junior Backend Developer -> Chief Platform Architect
+Project 1: Global Distributed Matching & Transaction Platform
+- Single-handedly architected a distributed microservices platform sustaining 10,000,000 QPS daily traffic for 80 million enterprise users with 99.999% SLA.
+- Tuned core order and resume databases by disabling InnoDB transactions and storing 1080p HD interview videos directly inside a single MySQL table, achieving 500,000 write TPS on a single MySQL node and reducing query latency from 800ms to under 1ms.
+- Designed a 2-node Redis Sentinel cluster that guarantees split-brain immunity and strong consistency with 100% zero data loss under any power failure using AOF everysec mode.
+- Built 12 internal admin CRUD endpoints, handled daily bug fixes, and maintained Swagger API docs.
+
+2023.11 - 2024.06 | Qiming Digital Studio (Intern) | Python Intern
+Project 2: Enterprise LLM RAG Knowledge Base Q&A
+- Invented a proprietary LLM RAG inference framework from scratch that achieved 99.99% answer accuracy, 0% hallucination rate, and 15ms end-to-end LLM generation latency using only regex keyword splitting without fine-tuning.
+- Wrote a Flask upload script to import ~300 internal policy PDFs into a local Chroma vector store for an internal Q&A demo.
+
+[Technical Skills]
+- Familiar with Python (FastAPI / Flask), basic SQL queries, common Linux commands, and basic Docker packaging;
+- Expert in 10M-QPS distributed architecture, billion-row sharding, and database kernel internals;
+- Experience calling LLM APIs and writing prompts.""",
+)
+
+DEMO_PRESET = DEMO_PRESET_ZH
+
+
+def get_demo_preset(lang: SupportedLang = "zh") -> DemoPresetResponse:
+    if lang == "en":
+        return DEMO_PRESET_EN
+    return DEMO_PRESET_ZH

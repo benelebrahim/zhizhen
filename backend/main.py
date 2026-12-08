@@ -1,24 +1,71 @@
-"""FastAPI entry point for 职真 (ZhiZhen) enterprise hiring verification backend."""
+"""FastAPI entry point for 职真 (ZhiZhen) Dual-Portal Enterprise Recruitment Verification Backend."""
 
 from __future__ import annotations
 
+import json
 import logging
-from typing import Optional
+from typing import Optional, Union
+import uuid
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Body, FastAPI, File, Form, HTTPException, Path, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import ValidationError
 
 from backend.config import CORS_ORIGINS, is_deepseek_configured
+from backend.sample_data import get_demo_preset
 from backend.schemas import (
+    MAX_WORK_SAMPLES,
+    MIN_WORK_SAMPLES,
     AuditResponse,
+    CandidateActiveSessionResponse,
+    CandidateCompletedSessionResponse,
+    CandidateLobbySessionResponse,
+    CandidateSubmitRequest,
+    CandidateSubmitResponse,
+    CandidateTelemetryAck,
+    CreateSessionRequest,
+    CreateSessionResponse,
+    DeleteWorkSampleResponse,
     DemoPresetResponse,
+    GenerateWorkSamplesRequest,
+    GenerateWorkSamplesResponse,
     HealthResponse,
+    IntegrityEvent,
+    IntegrityTelemetryRequest,
+    MicroTask,
+    PublishSessionResponse,
+    SessionRecord,
+    SessionSummary,
+    SupportedLang,
     TaskEvaluationRequest,
     TaskEvaluationResponse,
+    TaskFormat,
+    UpdateWorkSampleRequest,
+    UpdateWorkSampleResponse,
+    WorkSample,
+    WorkSampleLocaleContent,
 )
-from backend.sample_data import get_demo_preset
-from backend.services.deepseek_service import audit_resume, evaluate_micro_task
+from backend.services.deepseek_service import (
+    FALLBACK_CRITERIA_EN,
+    FALLBACK_CRITERIA_ZH,
+    _get_format_fallback,
+    audit_resume,
+    default_format_for_slot,
+    evaluate_micro_task,
+    format_and_score_structured_submission,
+    generate_bilingual_work_samples,
+    is_coding_jd,
+)
 from backend.services.pdf_parser import extract_text_from_upload
+from backend.session_store import (
+    compute_integrity_summary,
+    get_candidate_samples,
+    get_total_samples,
+    sanitize_session_for_candidate,
+    session_store,
+    utc_now_iso,
+    utc_now_ms,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -26,9 +73,9 @@ logging.basicConfig(
 )
 
 app = FastAPI(
-    title="职真 (ZhiZhen) 企业级 AI 招聘真实性核验引擎",
-    version="1.0.0",
-    description="智联招聘企业赛道反简历注水审计与 5 分钟微工位实战测评后端 API",
+    title="职真 (ZhiZhen) · 智联招聘双端角色隔离核验引擎",
+    version="3.0.0",
+    description="智联招聘企业赛道反简历注水审计、2+5分钟顺序微测评与防作弊行为审计后端 API",
 )
 
 app.add_middleware(
@@ -39,8 +86,25 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Lightweight in-memory session cache so /api/evaluate-task can look up prior audit score/claims
+# Legacy in-memory cache preserved for standalone /api/audit -> /api/evaluate-task callers
 AUDIT_SESSIONS: dict[str, AuditResponse] = {}
+
+LOCKED_STATUSES = ("published", "reading", "answering", "in_progress", "completed")
+
+
+def _normalize_lang(raw_lang: Optional[str]) -> SupportedLang:
+    if raw_lang and raw_lang.strip().lower().startswith("en"):
+        return "en"
+    return "zh"
+
+
+def _err(lang: SupportedLang, zh: str, en: str) -> str:
+    return en if lang == "en" else zh
+
+
+# ============================================================================
+# Frozen V1 Endpoints (100% Contract-Compatible)
+# ============================================================================
 
 
 @app.get("/api/health", response_model=HealthResponse)
@@ -53,8 +117,10 @@ async def health_check() -> HealthResponse:
 
 
 @app.get("/api/demo-preset", response_model=DemoPresetResponse)
-async def demo_preset() -> DemoPresetResponse:
-    return get_demo_preset()
+async def demo_preset(
+    lang: str = Query(default="zh", description="Language code: zh or en"),
+) -> DemoPresetResponse:
+    return get_demo_preset(lang=_normalize_lang(lang))
 
 
 @app.post("/api/audit", response_model=AuditResponse)
@@ -63,24 +129,31 @@ async def audit_candidate_resume(
     resume_text: Optional[str] = Form(default=None),
     job_description: str = Form(default=""),
     target_role: str = Form(default=""),
+    lang: str = Form(default="zh"),
 ) -> AuditResponse:
+    resolved_lang = _normalize_lang(lang)
     extracted_text = ""
 
     if resume_file is not None and (resume_file.filename or "").strip():
-        extracted_text = await extract_text_from_upload(resume_file)
+        extracted_text = await extract_text_from_upload(resume_file, lang=resolved_lang)
     elif resume_text and resume_text.strip():
         extracted_text = resume_text.strip()
 
     if not extracted_text:
         raise HTTPException(
             status_code=400,
-            detail="请上传简历文件（.pdf / .txt）或粘贴简历文本后再发起核验。",
+            detail=_err(
+                resolved_lang,
+                "请上传简历文件（.pdf / .txt）或粘贴简历文本后再发起核验。",
+                "Please upload a resume file (.pdf / .txt) or paste resume text before starting verification.",
+            ),
         )
 
     result = await audit_resume(
         resume_text=extracted_text,
         job_description=job_description,
         target_role=target_role,
+        lang=resolved_lang,
     )
 
     AUDIT_SESSIONS[result.session_id] = result
@@ -90,16 +163,874 @@ async def audit_candidate_resume(
 @app.post("/api/evaluate-task", response_model=TaskEvaluationResponse)
 async def evaluate_candidate_task(payload: TaskEvaluationRequest) -> TaskEvaluationResponse:
     prior_session = AUDIT_SESSIONS.get(payload.session_id)
+    stored_session = session_store.get_session(payload.session_id)
 
     baseline_score = (
         payload.audit_authenticity_score
         if payload.audit_authenticity_score is not None
-        else (prior_session.authenticity_score if prior_session else 55)
+        else (
+            prior_session.authenticity_score
+            if prior_session
+            else (
+                stored_session.audit_result.authenticity_score
+                if stored_session
+                else 55
+            )
+        )
     )
-    prior_claims = payload.claims or (prior_session.claims if prior_session else None)
+    prior_claims = payload.claims or (
+        prior_session.claims
+        if prior_session
+        else (stored_session.audit_result.claims if stored_session else None)
+    )
 
     return await evaluate_micro_task(
         req=payload,
         baseline_auth_score=baseline_score,
         prior_claims=prior_claims,
+        lang=payload.lang,
     )
+
+
+# ============================================================================
+# Dual-Portal Recruiter Endpoints
+# ============================================================================
+
+
+def _require_session(session_id: str, lang: SupportedLang = "zh") -> SessionRecord:
+    session = session_store.get_session(session_id)
+    if session is None:
+        raise HTTPException(
+            status_code=404,
+            detail=_err(
+                lang,
+                f"未找到对应的会话记录（{session_id}）。",
+                f"Session not found ({session_id}).",
+            ),
+        )
+    return session
+
+
+@app.get("/api/sessions", response_model=list[SessionSummary])
+async def list_recruiter_sessions() -> list[SessionSummary]:
+    return session_store.list_summaries()
+
+
+@app.post("/api/sessions", response_model=CreateSessionResponse)
+async def create_recruiter_session(payload: CreateSessionRequest) -> CreateSessionResponse:
+    record = session_store.create_session(payload)
+    AUDIT_SESSIONS[record.session_id] = record.audit_result
+    return CreateSessionResponse(session_id=record.session_id, session=record)
+
+
+@app.get("/api/sessions/{session_id}/recruiter", response_model=SessionRecord)
+async def get_recruiter_session(session_id: str) -> SessionRecord:
+    session = _require_session(session_id)
+    if session.integrity_events or session.status in ("reading", "answering", "in_progress", "completed"):
+        fresh_summary = compute_integrity_summary(session.integrity_events)
+        session = session.model_copy(update={"integrity_summary": fresh_summary})
+    return session
+
+
+@app.post(
+    "/api/sessions/{session_id}/work-samples/generate",
+    response_model=GenerateWorkSamplesResponse,
+)
+async def generate_session_work_samples(
+    session_id: str,
+    payload: Optional[GenerateWorkSamplesRequest] = Body(default=None),
+) -> GenerateWorkSamplesResponse:
+    session = _require_session(session_id)
+    effective_lang = (payload.lang if payload and payload.lang else None) or session.lang
+
+    if session.status in LOCKED_STATUSES:
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                effective_lang,
+                "测评题库已锁定发布，无法重新生成题目。",
+                "Work samples are already published and locked; regeneration is disabled.",
+            ),
+        )
+
+    slot_index = payload.slot_index if payload else None
+    task_format = payload.task_format if payload else None
+    count = payload.count if payload else None
+    updated_samples = await generate_bilingual_work_samples(
+        session=session,
+        slot_index=slot_index,
+        task_format=task_format,
+        lang=effective_lang,
+        count=count,
+    )
+
+    saved = session_store.save_session(
+        session.model_copy(
+            update={
+                "work_samples": updated_samples,
+                "status": "curating_samples",
+            }
+        )
+    )
+    return GenerateWorkSamplesResponse(
+        session_id=saved.session_id,
+        status=saved.status,
+        work_samples=saved.work_samples,
+    )
+
+
+@app.put(
+    "/api/sessions/{session_id}/work-samples/{slot_index}",
+    response_model=UpdateWorkSampleResponse,
+)
+async def update_session_work_sample(
+    session_id: str,
+    payload: UpdateWorkSampleRequest,
+    slot_index: int = Path(..., ge=0, le=2),
+) -> UpdateWorkSampleResponse:
+    session = _require_session(session_id)
+    if session.status in LOCKED_STATUSES:
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                session.lang,
+                "测评题库已发布锁定，无法继续编辑或更改采纳状态。",
+                "Work samples are already published and locked; editing is disabled.",
+            ),
+        )
+
+    by_slot: dict[int, WorkSample] = {ws.slot_index: ws for ws in session.work_samples}
+    existing = by_slot.get(slot_index)
+
+    has_flat_content = any(
+        val is not None
+        for val in (
+            payload.title,
+            payload.summary,
+            payload.scenario,
+            payload.instructions,
+            payload.starter_code,
+            payload.artifact_context,
+            payload.response_placeholder,
+        )
+    )
+    has_content_edit = (
+        payload.zh is not None
+        or payload.en is not None
+        or payload.evaluation_criteria is not None
+        or payload.correct_option_ids is not None
+        or payload.grading_notes is not None
+        or payload.task_format is not None
+        or has_flat_content
+    )
+
+    if existing is None and not has_content_edit:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                session.lang,
+                f"第 {slot_index + 1} 个题位尚未生成题目，请先使用 AI 生成或填写自定义题目内容。",
+                f"Slot {slot_index + 1} does not exist yet. Generate with AI or provide custom work sample content first.",
+            ),
+        )
+
+    coding_role = is_coding_jd(session.target_role, session.job_description)
+    resolved_format: TaskFormat = (
+        payload.task_format
+        or (existing.task_format if existing else None)
+        or default_format_for_slot(slot_index, coding_role)  # type: ignore[arg-type]
+    )
+
+    fb_bundle = _get_format_fallback(resolved_format, coding_role)
+    fb_zh = fb_bundle["zh"]
+    fb_en = fb_bundle["en"]
+
+    base_zh = (
+        existing.zh
+        if existing
+        else WorkSampleLocaleContent.model_validate(fb_zh)
+    )
+    base_en = (
+        existing.en
+        if existing
+        else WorkSampleLocaleContent.model_validate(fb_en)
+    )
+
+    next_zh = payload.zh or base_zh
+    next_en = payload.en or base_en
+
+    if has_flat_content:
+        topic_val = (payload.summary if payload.summary is not None else next_zh.topic_tag or next_zh.summary).strip()
+        flat_built = WorkSampleLocaleContent(
+            topic_tag=topic_val,
+            title=(payload.title if payload.title is not None else next_zh.title).strip() or base_zh.title,
+            summary=topic_val,
+            scenario=(payload.scenario if payload.scenario is not None else next_zh.scenario).strip() or base_zh.scenario,
+            instructions=(
+                payload.instructions
+                if payload.instructions is not None
+                else next_zh.instructions
+            )
+            or base_zh.instructions,
+            questions=next_zh.questions,
+            starter_code=(
+                payload.starter_code
+                if payload.starter_code is not None
+                else next_zh.starter_code
+            ),
+            artifact_context=(
+                payload.artifact_context
+                if payload.artifact_context is not None
+                else next_zh.artifact_context
+            ),
+            response_placeholder=(
+                payload.response_placeholder
+                if payload.response_placeholder is not None
+                else next_zh.response_placeholder
+            ),
+        )
+        if payload.zh is None:
+            next_zh = flat_built
+        if payload.en is None:
+            next_en = flat_built
+    elif existing is None:
+        if payload.zh is not None and payload.en is None:
+            next_en = payload.zh.model_copy()
+        elif payload.en is not None and payload.zh is None:
+            next_zh = payload.en.model_copy()
+
+    # Keep topic_tag and summary in sync
+    if next_zh.topic_tag and not next_zh.summary:
+        next_zh = next_zh.model_copy(update={"summary": next_zh.topic_tag})
+    elif next_zh.summary and not next_zh.topic_tag:
+        next_zh = next_zh.model_copy(update={"topic_tag": next_zh.summary})
+
+    if next_en.topic_tag and not next_en.summary:
+        next_en = next_en.model_copy(update={"summary": next_en.topic_tag})
+    elif next_en.summary and not next_en.topic_tag:
+        next_en = next_en.model_copy(update={"topic_tag": next_en.summary})
+
+    next_criteria = (
+        payload.evaluation_criteria
+        if payload.evaluation_criteria is not None
+        else (
+            existing.evaluation_criteria
+            if existing
+            else (FALLBACK_CRITERIA_EN if session.lang == "en" else FALLBACK_CRITERIA_ZH)
+        )
+    )
+    if not next_criteria:
+        next_criteria = FALLBACK_CRITERIA_EN if session.lang == "en" else FALLBACK_CRITERIA_ZH
+
+    next_correct_ids = (
+        payload.correct_option_ids
+        if payload.correct_option_ids is not None
+        else (existing.correct_option_ids if existing else fb_bundle.get("correct_option_ids", {}))
+    )
+    next_grading_notes = (
+        payload.grading_notes
+        if payload.grading_notes is not None
+        else (existing.grading_notes if existing else fb_bundle.get("grading_notes", ""))
+    )
+
+    if payload.source is not None:
+        next_source = payload.source
+    elif has_content_edit:
+        next_source = "custom"
+    elif existing is not None:
+        next_source = existing.source
+    else:
+        next_source = "custom"
+
+    next_accepted = (
+        payload.accepted
+        if payload.accepted is not None
+        else (existing.accepted if existing is not None else False)
+    )
+    next_time_limit = (
+        payload.time_limit_sec
+        if payload.time_limit_sec is not None
+        else (existing.time_limit_sec if existing is not None else 300)
+    )
+
+    updated_sample = WorkSample(
+        sample_id=existing.sample_id if existing else f"ws-{slot_index + 1}-{uuid.uuid4().hex[:8]}",
+        slot_index=slot_index,  # type: ignore[arg-type]
+        task_format=resolved_format,
+        source=next_source,
+        accepted=next_accepted,
+        zh=next_zh,
+        en=next_en,
+        evaluation_criteria=next_criteria,
+        correct_option_ids=next_correct_ids,
+        grading_notes=next_grading_notes,
+        reading_limit_sec=120,
+        time_limit_sec=next_time_limit,
+    )
+
+    by_slot[slot_index] = updated_sample
+    ordered_samples = [by_slot[idx] for idx in sorted(by_slot.keys())]
+
+    saved = session_store.save_session(
+        session.model_copy(
+            update={
+                "work_samples": ordered_samples,
+                "status": "curating_samples",
+            }
+        )
+    )
+    return UpdateWorkSampleResponse(
+        session_id=saved.session_id,
+        status=saved.status,
+        work_sample=updated_sample,
+        work_samples=saved.work_samples,
+    )
+
+
+@app.delete(
+    "/api/sessions/{session_id}/work-samples/{slot_index}",
+    response_model=DeleteWorkSampleResponse,
+)
+async def delete_session_work_sample(
+    session_id: str,
+    slot_index: int = Path(..., ge=0, le=2),
+) -> DeleteWorkSampleResponse:
+    session = _require_session(session_id)
+    if session.status in LOCKED_STATUSES:
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                session.lang,
+                "测评题库已发布锁定，无法删除题目。",
+                "Work samples are already published and locked; deleting slots is disabled.",
+            ),
+        )
+
+    ordered = sorted(session.work_samples, key=lambda ws: ws.slot_index)
+    if len(ordered) <= MIN_WORK_SAMPLES:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                session.lang,
+                "至少需保留 1 道实战微测评题目，无法删除最后一个题位。",
+                "At least 1 work sample must be kept; cannot remove the only remaining slot.",
+            ),
+        )
+
+    remaining = [ws for ws in ordered if ws.slot_index != slot_index]
+    if len(remaining) == len(ordered):
+        raise HTTPException(
+            status_code=404,
+            detail=_err(
+                session.lang,
+                f"未找到第 {slot_index + 1} 个题位。",
+                f"Work sample slot {slot_index + 1} not found.",
+            ),
+        )
+
+    reindexed = [
+        ws.model_copy(update={"slot_index": idx})  # type: ignore[arg-type]
+        for idx, ws in enumerate(remaining[:MAX_WORK_SAMPLES])
+    ]
+
+    saved = session_store.save_session(
+        session.model_copy(
+            update={
+                "work_samples": reindexed,
+                "status": "curating_samples",
+            }
+        )
+    )
+    return DeleteWorkSampleResponse(
+        session_id=saved.session_id,
+        status=saved.status,
+        work_samples=saved.work_samples,
+    )
+
+
+@app.post("/api/sessions/{session_id}/publish", response_model=PublishSessionResponse)
+async def publish_session_work_samples(session_id: str) -> PublishSessionResponse:
+    session = _require_session(session_id)
+
+    if session.status in ("reading", "answering", "in_progress", "completed"):
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                session.lang,
+                "候选人已开始或已完成测评，无法重复发布。",
+                "Candidate has already started or completed this assessment.",
+            ),
+        )
+
+    ordered_all = sorted(session.work_samples, key=lambda ws: ws.slot_index)
+    if not ordered_all:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                session.lang,
+                "发布前至少需配置并采纳 1 道实战微测评题目（最多 3 道）。",
+                "At least 1 work sample must be configured and approved before publishing (max 3).",
+            ),
+        )
+
+    accepted_samples = [ws for ws in ordered_all if ws.accepted][:MAX_WORK_SAMPLES]
+    if not (MIN_WORK_SAMPLES <= len(accepted_samples) <= MAX_WORK_SAMPLES):
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                session.lang,
+                "发布前请至少确认采纳 1 道实战微测评题目（1 至 3 道）。",
+                "Approve between 1 and 3 work samples before publishing.",
+            ),
+        )
+
+    published_ordered = [
+        ws.model_copy(update={"slot_index": idx})  # type: ignore[arg-type]
+        for idx, ws in enumerate(accepted_samples)
+    ]
+    total_n = len(published_ordered)
+
+    saved = session_store.save_session(
+        session.model_copy(
+            update={
+                "work_samples": published_ordered,
+                "published_samples": published_ordered,
+                "total_samples": total_n,
+                "status": "published",
+                "max_selection_trials": total_n,
+                "trials_used": 0,
+                "active_slot_index": 0,
+                "selected_sample_id": None,
+                "phase": None,
+                "phase_started_at": None,
+                "started_at": None,
+                "reading_limit_sec": 120,
+                "time_limit_sec": 300,
+                "candidate_answer": None,
+                "structured_answer": None,
+                "integrity_events": [],
+                "integrity_summary": None,
+            }
+        )
+    )
+    return PublishSessionResponse(
+        session_id=saved.session_id,
+        candidate_url=f"/assess/{saved.session_id}",
+        status="published",
+        total_samples=total_n,
+    )
+
+
+# ============================================================================
+# Sequential Two-Phase Candidate Endpoints & Anti-Cheat Telemetry Boundary
+# ============================================================================
+
+
+@app.get(
+    "/api/sessions/{session_id}/candidate",
+    response_model=Union[
+        CandidateLobbySessionResponse,
+        CandidateActiveSessionResponse,
+        CandidateCompletedSessionResponse,
+    ],
+)
+async def get_candidate_session(
+    session_id: str,
+) -> Union[
+    CandidateLobbySessionResponse,
+    CandidateActiveSessionResponse,
+    CandidateCompletedSessionResponse,
+]:
+    session = _require_session(session_id)
+
+    if session.status in ("audited", "curating_samples"):
+        raise HTTPException(
+            status_code=403,
+            detail=_err(
+                session.lang,
+                "该岗位实战微测评尚未开放，请联系招聘方获取最新链接。",
+                "This role assessment has not been published yet. Please contact the hiring team.",
+            ),
+        )
+
+    return sanitize_session_for_candidate(session)
+
+
+@app.post(
+    "/api/sessions/{session_id}/candidate/begin",
+    response_model=CandidateActiveSessionResponse,
+)
+async def begin_candidate_assessment(session_id: str) -> CandidateActiveSessionResponse:
+    session = _require_session(session_id)
+
+    if session.status == "completed":
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                session.lang,
+                "本次测评已提交完成。",
+                "This assessment has already been submitted.",
+            ),
+        )
+
+    if session.status in ("reading", "answering", "in_progress"):
+        sanitized = sanitize_session_for_candidate(session)
+        assert isinstance(sanitized, CandidateActiveSessionResponse)
+        return sanitized
+
+    if session.status != "published":
+        raise HTTPException(
+            status_code=403,
+            detail=_err(
+                session.lang,
+                "该测评尚未开放。",
+                "This assessment is not yet open.",
+            ),
+        )
+
+    ordered = get_candidate_samples(session)
+    if not ordered:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(session.lang, "测评题目配置异常。", "No work samples configured."),
+        )
+
+    first_sample = ordered[0]
+    now_ms = utc_now_ms()
+    saved = session_store.save_session(
+        session.model_copy(
+            update={
+                "status": "reading",
+                "phase": "reading",
+                "active_slot_index": 0,
+                "trials_used": 1,
+                "selected_sample_id": first_sample.sample_id,
+                "phase_started_at": now_ms,
+                "started_at": utc_now_iso(),
+                "integrity_events": [],
+                "integrity_summary": compute_integrity_summary([]),
+            }
+        )
+    )
+    sanitized = sanitize_session_for_candidate(saved)
+    assert isinstance(sanitized, CandidateActiveSessionResponse)
+    return sanitized
+
+
+@app.post(
+    "/api/sessions/{session_id}/candidate/start-answering",
+    response_model=CandidateActiveSessionResponse,
+)
+async def start_candidate_answering_phase(session_id: str) -> CandidateActiveSessionResponse:
+    session = _require_session(session_id)
+
+    if session.status == "completed":
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                session.lang,
+                "本次测评已提交完成。",
+                "This assessment has already been submitted.",
+            ),
+        )
+
+    if session.status != "reading":
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                session.lang,
+                "仅可在 2 分钟阅读阶段切换进入 5 分钟正式作答阶段。",
+                "Answering phase can only be started while in the 2-minute reading phase.",
+            ),
+        )
+
+    now_ms = utc_now_ms()
+    saved = session_store.save_session(
+        session.model_copy(
+            update={
+                "status": "answering",
+                "phase": "answering",
+                "phase_started_at": now_ms,
+            }
+        )
+    )
+    sanitized = sanitize_session_for_candidate(saved)
+    assert isinstance(sanitized, CandidateActiveSessionResponse)
+    return sanitized
+
+
+@app.post(
+    "/api/sessions/{session_id}/candidate/next-sample",
+    response_model=CandidateActiveSessionResponse,
+)
+async def switch_to_next_candidate_sample(session_id: str) -> CandidateActiveSessionResponse:
+    session = _require_session(session_id)
+
+    if session.status == "completed":
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                session.lang,
+                "本次测评已提交完成。",
+                "This assessment has already been submitted.",
+            ),
+        )
+
+    if session.status not in ("reading", "answering", "in_progress"):
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                session.lang,
+                "请先开始进入测评后再进行换题操作。",
+                "You must begin the assessment before switching samples.",
+            ),
+        )
+
+    ordered = get_candidate_samples(session)
+    total = get_total_samples(session)
+    if session.active_slot_index >= total - 1:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                session.lang,
+                f"当前已是第 {total} 题（最后一题），无法继续换题。",
+                f"Already on Sample {total} of {total} (the final work sample); no switches remaining.",
+            ),
+        )
+
+    now_ms = utc_now_ms()
+    prev_slot = session.active_slot_index
+    prev_phase = "answering" if session.status in ("answering", "in_progress") else "reading"
+    spent_sec = (
+        max(0, (now_ms - session.phase_started_at) // 1000)
+        if session.phase_started_at
+        else 0
+    )
+
+    switch_event = IntegrityEvent(
+        event_id=f"ev-{uuid.uuid4().hex[:10]}",
+        event_type="sample_switched",
+        phase=prev_phase,  # type: ignore[arg-type]
+        sample_slot=prev_slot,  # type: ignore[arg-type]
+        client_ts_ms=now_ms,
+        server_ts_ms=now_ms,
+        detail=f"Switched from sample #{prev_slot + 1} during {prev_phase} after {spent_sec}s",
+    )
+
+    next_slot = prev_slot + 1
+    next_sample = next(
+        (ws for ws in ordered if ws.slot_index == next_slot),
+        ordered[-1],
+    )
+    updated_events = [*session.integrity_events, switch_event]
+
+    saved = session_store.save_session(
+        session.model_copy(
+            update={
+                "status": "reading",
+                "phase": "reading",
+                "active_slot_index": next_slot,
+                "trials_used": min(total, session.trials_used + 1),
+                "selected_sample_id": next_sample.sample_id,
+                "phase_started_at": now_ms,
+                "candidate_answer": None,
+                "structured_answer": None,
+                "integrity_events": updated_events,
+                "integrity_summary": compute_integrity_summary(updated_events),
+            }
+        )
+    )
+    sanitized = sanitize_session_for_candidate(saved)
+    assert isinstance(sanitized, CandidateActiveSessionResponse)
+    return sanitized
+
+
+@app.post(
+    "/api/sessions/{session_id}/candidate/telemetry",
+    response_model=CandidateTelemetryAck,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {
+                    "schema": IntegrityTelemetryRequest.model_json_schema()
+                }
+            },
+        }
+    },
+)
+async def record_candidate_telemetry(
+    session_id: str,
+    request: Request,
+) -> CandidateTelemetryAck:
+    """Record candidate anti-cheat telemetry (including screenshot_attempt) across reading & answering phases."""
+    session = _require_session(session_id)
+
+    if session.status == "completed":
+        raise HTTPException(
+            status_code=409,
+            detail="Assessment is already completed.",
+        )
+
+    if session.status not in ("reading", "answering", "in_progress"):
+        raise HTTPException(
+            status_code=400,
+            detail="Telemetry is only recorded during active reading or answering phases.",
+        )
+
+    try:
+        raw_bytes = await request.body()
+        raw_data = json.loads(raw_bytes.decode("utf-8"))
+        payload = IntegrityTelemetryRequest.model_validate(raw_data)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors()) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail="Invalid telemetry JSON payload.") from exc
+
+    now_ms = utc_now_ms()
+    sanitized_detail = payload.detail.strip()[:240] if payload.detail else None
+    ev = IntegrityEvent(
+        event_id=f"ev-{uuid.uuid4().hex[:10]}",
+        event_type=payload.event_type,
+        phase=payload.phase,
+        sample_slot=payload.sample_slot,
+        client_ts_ms=payload.client_ts_ms,
+        server_ts_ms=now_ms,
+        duration_away_ms=payload.duration_away_ms,
+        char_count=payload.char_count,
+        detail=sanitized_detail,
+    )
+
+    updated_events = [*session.integrity_events, ev]
+    session_store.save_session(
+        session.model_copy(
+            update={
+                "integrity_events": updated_events,
+                "integrity_summary": compute_integrity_summary(updated_events),
+            }
+        )
+    )
+    return CandidateTelemetryAck(recorded=True, total_events=len(updated_events))
+
+
+@app.post(
+    "/api/sessions/{session_id}/candidate/submit",
+    response_model=CandidateSubmitResponse,
+)
+async def submit_candidate_assessment(
+    session_id: str,
+    payload: CandidateSubmitRequest,
+) -> CandidateSubmitResponse:
+    session = _require_session(session_id, lang=payload.lang)
+
+    if session.status == "completed":
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                payload.lang,
+                "测评答卷已提交，请勿重复提交。",
+                "Assessment has already been submitted. Duplicate submissions are rejected.",
+            ),
+        )
+
+    if session.status not in ("answering", "reading", "in_progress"):
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                payload.lang,
+                "请先进入正式测评后再提交。",
+                "Please begin the assessment before submitting.",
+            ),
+        )
+
+    ordered = get_candidate_samples(session)
+    locked_sample = next(
+        (ws for ws in ordered if ws.slot_index == session.active_slot_index),
+        None,
+    ) or next(
+        (ws for ws in ordered if ws.sample_id == session.selected_sample_id),
+        None,
+    )
+    if locked_sample is None:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                payload.lang,
+                "未找到当前激活的测评题目。",
+                "Active work sample record not found.",
+            ),
+        )
+
+    eval_lang: SupportedLang = payload.lang or session.lang or "zh"
+    locale_view = locked_sample.en if eval_lang == "en" else locked_sample.zh
+
+    formatted_transcript, det_score, is_empty = format_and_score_structured_submission(
+        sample=locked_sample,
+        raw_text_answer=payload.candidate_answer,
+        structured_answer=payload.structured_answer,
+        lang=eval_lang,
+    )
+
+    rubric_items = list(locked_sample.evaluation_criteria) or ["Role competency verification"]
+    if locked_sample.grading_notes:
+        rubric_items.append(locked_sample.grading_notes)
+
+    eval_scenario = locale_view.scenario
+    if locked_sample.task_format == "job_simulation" and locale_view.artifact_context.strip():
+        context_header = (
+            "[Reference Material / Inbox / Data]"
+            if eval_lang == "en"
+            else "【参考材料 / 邮件 / 数据片段】"
+        )
+        eval_scenario = f"{eval_scenario}\n\n{context_header}\n{locale_view.artifact_context.strip()}"
+
+    bridged_task = MicroTask(
+        task_id=locked_sample.sample_id,
+        title=locale_view.title,
+        scenario=eval_scenario,
+        instructions=locale_view.instructions or ["Complete the work sample"],
+        starter_content=locale_view.starter_code if locked_sample.task_format == "code_edit" else "",
+        time_limit_seconds=locked_sample.time_limit_sec,
+        evaluation_rubric=rubric_items,
+    )
+
+    eval_request = TaskEvaluationRequest(
+        session_id=session.session_id,
+        candidate_name=session.candidate_name,
+        target_role=session.target_role,
+        micro_task=bridged_task,
+        candidate_submission="" if is_empty else formatted_transcript,
+        time_spent_seconds=min(locked_sample.time_limit_sec, max(0, payload.elapsed_sec)),
+        audit_authenticity_score=session.audit_result.authenticity_score,
+        claims=session.audit_result.claims,
+        lang=eval_lang,
+    )
+
+    evaluation_result = await evaluate_micro_task(
+        req=eval_request,
+        baseline_auth_score=session.audit_result.authenticity_score,
+        prior_claims=session.audit_result.claims,
+        lang=eval_lang,
+        deterministic_score_anchor=det_score,
+    )
+
+    final_integrity = compute_integrity_summary(session.integrity_events)
+
+    session_store.save_session(
+        session.model_copy(
+            update={
+                "status": "completed",
+                "phase": None,
+                "selected_sample_id": locked_sample.sample_id,
+                "candidate_answer": formatted_transcript,
+                "structured_answer": payload.structured_answer,
+                "elapsed_sec": min(locked_sample.time_limit_sec, max(0, payload.elapsed_sec)),
+                "telemetry": payload.telemetry,
+                "integrity_summary": final_integrity,
+                "submitted_at": utc_now_iso(),
+                "evaluation_result": evaluation_result,
+            }
+        )
+    )
+
+    return CandidateSubmitResponse(submitted=True)

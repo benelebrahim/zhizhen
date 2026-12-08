@@ -2,270 +2,71 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design craft informed by unslop, Damir Sokolovsky (@heydamir), CC BY 4.0.
-   All redesign rules are screen-only; the original report print rules follow. */
-@media screen {
+@layer base {
   :root {
     color-scheme: light;
-    --zz-page: #f6f6f2;
-    --zz-paper: #ffffff;
-    --zz-inset: #eceeea;
-    --zz-line: #d4d8d3;
-    --zz-ink: #202a29;
-    --zz-secondary: #505e5b;
-    --zz-muted: #65716e;
-    --zz-accent: #1d4ed8;
-    --zz-selection: #edf2ff;
-    --zz-action: #1d4ed8;
-    --zz-action-ink: #ffffff;
-    --zz-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --zp-canvas: #f4f6f9;
+    --zp-card: #ffffff;
+    --zp-subtle: #f8f9fb;
+    --zp-border: #e5e7eb;
+    --zp-blue: #0052ff;
+    --zp-blue-hover: #003ee0;
+    --zp-blue-soft: #f0f5ff;
+    --zp-yellow: #ffd200;
+    --zp-ink: #222222;
+    --zp-secondary: #666666;
+    --zp-muted: #8c95a6;
   }
+
   html.dark {
     color-scheme: dark;
-    --zz-page: #141918;
-    --zz-paper: #1c2321;
-    --zz-inset: #262e2b;
-    --zz-line: #3a4540;
-    --zz-ink: #edf1e9;
-    --zz-secondary: #bcc8c0;
-    --zz-muted: #a0afa6;
-    --zz-accent: #a9c2ff;
-    --zz-selection: #25334b;
-    --zz-action: #e8eee5;
-    --zz-action-ink: #19211d;
+    --zp-canvas: #0d1117;
+    --zp-card: #161b22;
+    --zp-subtle: #1c222d;
+    --zp-border: #2a3342;
+    --zp-blue: #1d6bff;
+    --zp-blue-hover: #3b82f6;
+    --zp-blue-soft: #17253b;
+    --zp-yellow: #ffd200;
+    --zp-ink: #f0f4f8;
+    --zp-secondary: #9ba6b8;
+    --zp-muted: #6e7b8f;
   }
-  html body[class], html.dark body[class] {
-    background: var(--zz-page);
-    color: var(--zz-ink);
-    font-family: var(--font-interface, "Segoe UI"), "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  html,
+  body {
+    background-color: var(--zp-canvas);
+    color: var(--zp-ink);
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
   }
-  html:lang(zh-CN) { --font-interface: "Microsoft YaHei"; }
-  html:lang(ar) { --font-interface: "Tahoma"; }
-  html:lang(hi) { --font-interface: "Nirmala UI"; }
-  .zhizhen-app { line-height: 1.65; line-break: strict; font-variant-numeric: tabular-nums; }
-  .zhizhen-app *, .zhizhen-app *::before, .zhizhen-app *::after { box-sizing: border-box; }
-  .zhizhen-app :is(h1,h2,h3,p) { margin: 0; }
-  .zhizhen-app :is(h1,h2,h3) { font-weight: 600; text-wrap: balance; letter-spacing: 0; }
-  .zhizhen-app h1 { font-size: clamp(28px, 3vw, 44px); line-height: 1.3; }
-  .zhizhen-app h2 { font-size: 18px; line-height: 1.5; }
-  .zhizhen-app h3 { font-size: 14px; }
-  .zhizhen-app :is(section,aside,article,.grid > div) { min-width: 0; }
-  .zhizhen-app bdi { unicode-bidi: isolate; overflow-wrap: anywhere; }
-  .zhizhen-app [dir="auto"] { unicode-bidi: plaintext; }
-  .zhizhen-app .stage-shell { width: 100%; max-width: 1480px; margin-inline: auto; padding: 40px 48px 64px; }
-  .zhizhen-app .meta { font-size: 12px; line-height: 1.65; color: var(--zz-muted); font-weight: 400; }
-  .zhizhen-app .eyebrow { color: var(--zz-accent); font-size: 13px; margin-bottom: 12px; font-weight: 500; }
-  .zhizhen-app .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; padding-bottom: 32px; border-bottom: 1px solid var(--zz-line); margin-bottom: 32px; }
-  .zhizhen-app .page-description { max-width: 780px; margin-top: 16px; color: var(--zz-secondary); font-size: 15px; line-height: 1.8; }
-  .zhizhen-app .section-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-  .zhizhen-app .section-heading .meta { margin-inline-start: auto; }
-  .zhizhen-app .section-index { font-family: Consolas, monospace; font-size: 14px; color: var(--zz-accent); padding-bottom: 8px; border-bottom: 2px solid var(--zz-accent); }
-  .zhizhen-app .lucide { height: 18px; width: 18px; flex-shrink: 0; stroke-width: 1.5; }
-  .zhizhen-app button, .zhizhen-app select { font: inherit; }
-  .zhizhen-app button { cursor: pointer; }
-  .zhizhen-app button:disabled { cursor: default; }
-  .zhizhen-app .button { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 500; line-height: 1.6; text-align: center; transition: background-color 160ms var(--zz-ease), color 160ms var(--zz-ease), border-color 160ms var(--zz-ease); }
-  .zhizhen-app .button-primary { background: var(--zz-action); color: var(--zz-action-ink); }
-  .zhizhen-app .button-primary:not(:disabled):hover { background: #173ca8; color: #fff; }
-  html.dark .zhizhen-app .button-primary:not(:disabled):hover { background: #cdd8c8; color: #19211d; }
-  .zhizhen-app .button-secondary { background: var(--zz-paper); color: var(--zz-ink); border-color: var(--zz-line); }
-  .zhizhen-app .button-quiet { background: transparent; color: var(--zz-secondary); }
-  .zhizhen-app :is(.button-secondary,.button-quiet,.button-icon):not(:disabled):hover { background: var(--zz-inset); border-color: var(--zz-line); }
-  .zhizhen-app .button:disabled { opacity: .5; }
-  .zhizhen-app .button-icon { width: 44px; padding: 8px; color: var(--zz-ink); border-color: var(--zz-line); background: transparent; }
-  .zhizhen-app :is(button,select,input,textarea,[tabindex]):focus-visible { outline: 2px solid var(--zz-accent); outline-offset: 4px; }
-  .zhizhen-app :is(input,textarea) { font: inherit; font-size: 16px; width: 100%; background: var(--zz-paper); border: 1px solid var(--zz-line); border-radius: 4px; color: var(--zz-ink); padding: 16px; line-height: 1.8; transition: border-color 160ms var(--zz-ease); }
-  .zhizhen-app :is(input,textarea):focus { border-color: var(--zz-accent); }
-  .zhizhen-app :is(input,textarea)::placeholder { color: var(--zz-muted); opacity: 1; }
-  .zhizhen-app textarea { resize: vertical; }
-  .zhizhen-app label:not(.language-control) { display: block; margin-block: 20px 8px; font-size: 13px; color: var(--zz-secondary); font-weight: 500; }
-  .zhizhen-app .text-button { display: inline-flex; align-items: center; gap: 8px; color: var(--zz-secondary); background: transparent; border: 0; padding: 8px 0; margin-bottom: 16px; font-size: 13px; }
-  .zhizhen-app .text-button:hover { color: var(--zz-accent); }
-  .zhizhen-app .alert { display: flex; align-items: flex-start; gap: 12px; padding: 16px 20px; background: var(--zz-paper); color: #a52d2d; border-inline-start: 3px solid #bd3939; margin-bottom: 24px; font-size: 14px; }
-  html.dark .zhizhen-app .alert { color: #ffb4ac; }
-  .zhizhen-app .alert .lucide { margin-top: 4px; }
-  .zhizhen-app .app-navbar { position: sticky; top: 0; z-index: 30; background: var(--zz-paper); border-bottom: 1px solid var(--zz-line); }
-  .zhizhen-app .nav-top { max-width: 1480px; margin-inline: auto; padding: 16px 48px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-  .zhizhen-app .brand { display: flex; align-items: center; gap: 12px; }
-  .zhizhen-app .brand > .lucide { width: 32px; height: 36px; color: var(--zz-accent); }
-  .zhizhen-app .brand-name { display: block; font-size: 21px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
-  .zhizhen-app .brand-name span { font-weight: 400; margin-inline-start: 4px; }
-  .zhizhen-app .brand-caption { display: block; margin-top: 4px; font-size: 12px; color: var(--zz-muted); }
-  .zhizhen-app .nav-utilities { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
-  .zhizhen-app .language-control { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--zz-secondary); }
-  .zhizhen-app .language-control select { min-height: 44px; max-width: 160px; padding: 8px; border: 1px solid var(--zz-line); border-radius: 6px; background: var(--zz-paper); color: var(--zz-ink); font-size: 14px; }
-  .zhizhen-app .connection { display: inline-flex; align-items: center; gap: 8px; color: var(--zz-muted); font-size: 12px; }
-  .zhizhen-app .connection-offline { color: #b34040; }
-  html.dark .zhizhen-app .connection-offline { color: #ffb4ac; }
-  .zhizhen-app .stage-navigation { max-width: 1384px; margin-inline: auto; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); border-top: 1px solid var(--zz-line); }
-  .zhizhen-app .stage-link { min-width: 0; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: transparent; border: 0; border-bottom: 3px solid transparent; color: var(--zz-muted); font-size: 13px; text-align: start; }
-  .zhizhen-app .stage-number { font-family: Consolas, monospace; font-size: 18px; line-height: 1; }
-  .zhizhen-app .stage-link.is-current { border-bottom-color: var(--zz-accent); color: var(--zz-accent); background: var(--zz-selection); }
-  .zhizhen-app .stage-link.is-complete { color: var(--zz-secondary); }
-  .zhizhen-app .stage-link:not(:disabled):hover { background: var(--zz-inset); }
-  .zhizhen-app footer.no-print { background: var(--zz-page); border-color: var(--zz-line); color: var(--zz-muted); padding: 24px 32px; font-size: 12px; line-height: 1.8; }
-  .zhizhen-app .intake-heading { align-items: center; }
-  .zhizhen-app .intake-heading h1 { font-size: clamp(32px,3.4vw,52px); max-width: 20ch; }
-  .zhizhen-app .heading-aside { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-  .zhizhen-app .heading-aside p, .zhizhen-app .format-note { font-size: 12px; line-height: 1.8; color: var(--zz-muted); }
-  .zhizhen-app .intake-grid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 48px; }
-  .zhizhen-app .document-panel { padding: 24px 0 0; border-top: 2px solid var(--zz-ink); }
-  .zhizhen-app .resume-panel { display: flex; flex-direction: column; }
-  .zhizhen-app .resume-panel textarea { flex: 1; min-height: 460px; }
-  .zhizhen-app .upload-zone { display: flex; align-items: center; background: var(--zz-inset); border: 1px dashed var(--zz-line); border-radius: 4px; }
-  .zhizhen-app .upload-zone.is-dragging { border-color: var(--zz-accent); background: var(--zz-selection); }
-  .zhizhen-app .upload-trigger { display: flex; width: 100%; align-items: center; gap: 16px; padding: 24px; text-align: start; border: 0; color: var(--zz-ink); background: transparent; min-width: 0; }
-  .zhizhen-app .upload-trigger > span { min-width: 0; }
-  .zhizhen-app .upload-trigger strong { display: block; overflow-wrap: anywhere; font-weight: 500; font-size: 15px; }
-  .zhizhen-app .upload-trigger .meta { display: block; margin-top: 4px; }
-  .zhizhen-app .assessment-plan { margin-top: 24px; padding: 24px; background: var(--zz-paper); border-inline-start: 3px solid var(--zz-accent); }
-  .zhizhen-app .assessment-plan ol { list-style: none; padding: 0; margin: 16px 0 24px; }
-  .zhizhen-app .assessment-plan li { display: flex; align-items: baseline; gap: 12px; margin-top: 12px; font-size: 13px; color: var(--zz-secondary); }
-  .zhizhen-app .plan-number { font: 12px Consolas, monospace; color: var(--zz-muted); flex-shrink: 0; }
-  .zhizhen-app .assessment-plan .button { width: 100%; }
-  .zhizhen-app .audit-metrics { display: grid; grid-template-columns: 1.4fr repeat(3,minmax(0,1fr)); border-bottom: 1px solid var(--zz-line); padding-bottom: 24px; gap: 32px; }
-  .zhizhen-app .main-score strong { font-size: 64px; font-weight: 500; line-height: 1.2; }
-  .zhizhen-app .main-score > div { display: flex; align-items: baseline; gap: 12px; }
-  .zhizhen-app .main-score p, .zhizhen-app .risk-count p { font-size: 12px; color: var(--zz-muted); }
-  .zhizhen-app .risk-count { display: flex; flex-direction: column; border-inline-start: 1px solid var(--zz-line); padding-inline-start: 24px; }
-  .zhizhen-app .risk-count > span { font-size: 13px; }
-  .zhizhen-app .risk-count strong { font-size: 40px; font-weight: 400; margin-block: 8px; }
-  .zhizhen-app .meter { height: 4px; background: var(--zz-inset); margin-top: 12px; width: 100%; overflow: hidden; }
-  .zhizhen-app .meter > div { height: 100%; }
-  .zhizhen-app .audit-summary { padding: 24px 0 32px; }
-  .zhizhen-app .audit-summary .section-heading { margin-bottom: 12px; }
-  .zhizhen-app .audit-summary > p { font-size: 15px; color: var(--zz-secondary); }
-  .zhizhen-app .audit-grid { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); gap: 40px; }
-  .zhizhen-app .source-panel { align-self: start; }
-  .zhizhen-app .source-document { margin-block: 20px; padding: 28px; border: 1px solid var(--zz-line); background: var(--zz-paper); font-size: 15px; line-height: 2.2; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 760px; overflow-y: auto; }
-  .zhizhen-app .source-mark { cursor: pointer; transition: background-color 160ms var(--zz-ease); }
-  .zhizhen-app .source-legend { color: var(--zz-muted); font-size: 12px; }
-  .zhizhen-app .source-legend > div { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
-  .zhizhen-app .source-legend span { border-bottom: 2px solid; }
-  .zhizhen-app .legend-0 { border-color: #b84141; }
-  .zhizhen-app .legend-1 { border-color: #a06a12; }
-  .zhizhen-app .legend-2 { border-color: #25805a; }
-  .zhizhen-app .claims-panel { border-top: 2px solid var(--zz-ink); padding-top: 24px; }
-  .zhizhen-app .filter-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 16px; }
-  .zhizhen-app .filter-tabs button { min-height: 40px; padding: 8px 12px; background: transparent; color: var(--zz-secondary); font-size: 12px; border: 0; border-bottom: 2px solid transparent; }
-  .zhizhen-app .filter-tabs button[aria-pressed="true"] { background: var(--zz-selection); color: var(--zz-accent); border-bottom-color: var(--zz-accent); }
-  .zhizhen-app .filter-tabs button span { margin-inline-start: 4px; font-family: Consolas, monospace; }
-  .zhizhen-app .claim-entry { border-top: 1px solid var(--zz-line); padding: 24px; border-inline-start: 3px solid transparent; }
-  .zhizhen-app .claim-entry.is-selected { border-inline-start-color: var(--zz-accent); background: var(--zz-paper); }
-  .zhizhen-app .claim-select { text-align: start; width: 100%; background: transparent; border: 0; padding: 0; color: var(--zz-ink); }
-  .zhizhen-app .claim-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--zz-muted); margin-bottom: 12px; }
-  .zhizhen-app .claim-id { margin-inline-start: auto; font-family: Consolas, monospace; }
-  .zhizhen-app .status-label { padding: 2px 8px; border-radius: 3px; }
-  .zhizhen-app .claim-select strong { font-size: 16px; font-weight: 600; display: block; }
-  .zhizhen-app blockquote { margin: 20px 0; padding: 0 16px; border-inline-start: 2px solid var(--zz-line); }
-  .zhizhen-app blockquote p { margin-top: 8px; font-size: 14px; }
-  .zhizhen-app .claim-reason p, .zhizhen-app .claim-question p { font-size: 13px; color: var(--zz-secondary); margin-top: 8px; line-height: 1.8; }
-  .zhizhen-app .claim-question { display: flex; align-items: flex-start; gap: 12px; margin-top: 20px; }
-  .zhizhen-app .claim-question .button { flex-shrink: 0; }
-  .zhizhen-app .task-launch { display: flex; justify-content: space-between; align-items: center; gap: 32px; margin-top: 40px; padding: 32px; background: var(--zz-paper); border-top: 2px solid var(--zz-accent); }
-  .zhizhen-app .task-launch > div { max-width: 880px; }
-  .zhizhen-app .task-launch h2 { margin-bottom: 12px; }
-  .zhizhen-app .task-launch p:not(.eyebrow) { color: var(--zz-secondary); font-size: 14px; margin-bottom: 12px; }
-  .zhizhen-app .test-controls { display: flex; align-items: center; gap: 24px; }
-  .zhizhen-app .countdown { display: flex; align-items: center; gap: 12px; background: transparent; border: 0; font-family: Consolas, monospace; font-size: 40px; font-weight: 400; white-space: nowrap; }
-  .zhizhen-app .timer-track { height: 4px; margin-top: -33px; background: var(--zz-line); }
-  .zhizhen-app .timer-track > div { height: 100%; }
-  .zhizhen-app .telemetry-strip { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: center; padding: 20px 0 32px; color: var(--zz-muted); font-size: 12px; }
-  .zhizhen-app .telemetry-strip > span { display: inline-flex; gap: 8px; align-items: center; }
-  .zhizhen-app .telemetry-strip > span:last-child { margin-inline-start: auto; }
-  .zhizhen-app .workstation-grid { display: grid; grid-template-columns: minmax(0,.75fr) minmax(0,1.25fr); gap: 40px; }
-  .zhizhen-app .task-brief section { border-top: 1px solid var(--zz-line); padding: 24px 0; }
-  .zhizhen-app .task-brief p { white-space: pre-wrap; font-size: 14px; color: var(--zz-secondary); }
-  .zhizhen-app .task-brief :is(ol,ul) { list-style: none; padding: 0; margin: 0; }
-  .zhizhen-app .task-brief li { display: flex; align-items: baseline; gap: 12px; margin-top: 16px; font-size: 14px; color: var(--zz-secondary); }
-  .zhizhen-app .task-brief li .lucide { height: 16px; width: 16px; align-self: flex-start; margin-top: 4px; }
-  .zhizhen-app .answer-panel { display: flex; flex-direction: column; border: 1px solid var(--zz-line); border-top: 2px solid var(--zz-ink); background: var(--zz-paper); }
-  .zhizhen-app .editor-toolbar, .zhizhen-app .editor-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 24px; }
-  .zhizhen-app .editor-toolbar { border-bottom: 1px solid var(--zz-line); }
-  .zhizhen-app .editor-toolbar h2 { font-size: 14px; }
-  .zhizhen-app .answer-panel textarea { border: 0; border-radius: 0; flex: 1; min-height: 560px; font-family: Consolas, "Nirmala UI", Tahoma, monospace; font-size: 14px; padding: 24px; }
-  .zhizhen-app .editor-footer { border-top: 1px solid var(--zz-line); font-size: 12px; color: var(--zz-muted); }
-  /* Existing report utilities remain untouched for print. Screen presentation is a ledger. */
-  html body .zhizhen-app .report-stage { max-width: 1200px; }
-  html body .zhizhen-app .report-stage .print-card { background: var(--zz-paper); border: 0; border-top: 2px solid var(--zz-ink); border-radius: 0; padding: 32px; color: var(--zz-ink); box-shadow: none; }
-  html body .zhizhen-app .report-stage .print-card:first-child { border-top-color: var(--zz-accent); border-top-width: 4px; }
-  html body .zhizhen-app .report-stage .print-surface-subtle { background: var(--zz-inset); border-color: var(--zz-line); border-radius: 4px; }
-  html body .zhizhen-app .report-stage :is(.text-\[\#0F172A\],.print-text-dark) { color: var(--zz-ink); }
-  html body .zhizhen-app .report-stage :is(.text-slate-600,.text-slate-700,.print-text-muted) { color: var(--zz-secondary); }
-  html body .zhizhen-app .report-stage :is(.text-slate-400,.text-slate-500) { color: var(--zz-muted); }
-  html body .zhizhen-app .report-stage :is(.text-\[\#1D4ED8\], [class*="dark:text-blue-"]) { color: var(--zz-accent); }
-  html body .zhizhen-app .report-stage .text-3xl { font-size: 44px; font-weight: 400; line-height: 1.3; }
-  html body .zhizhen-app .report-stage .text-2xl { font-size: 36px; font-weight: 600; }
-  html body .zhizhen-app .report-stage .text-\[11px\] { font-size: 12px; }
-  html body .zhizhen-app .report-stage .text-xs { line-height: 1.8; }
-  html body .zhizhen-app .report-stage th { padding: 12px; background: var(--zz-inset); color: var(--zz-secondary); text-align: start; }
-  html body .zhizhen-app .report-stage td { padding: 16px 12px; text-align: start; }
-  html body .zhizhen-app .report-stage button { min-height: 40px; }
-  html body .zhizhen-app .report-stage button:not([class*="bg-[#1D4ED8]"]) { background: var(--zz-paper); color: var(--zz-secondary); border-color: var(--zz-line); }
-  html body .zhizhen-app .report-stage button:disabled { opacity: .5; }
-  [dir="rtl"] .zhizhen-app .icon-directional { transform: scaleX(-1); }
-  [dir="rtl"] .zhizhen-app { letter-spacing: 0; }
-  [dir="rtl"] .zhizhen-app .report-stage .sm\:text-right { text-align: end; }
-  [dir="rtl"] .zhizhen-app .report-stage .pr-3 { padding-inline-end: 12px; padding-inline-start: 0; }
-  [dir="rtl"] .zhizhen-app .report-stage .ml-1 { margin-inline-start: 4px; margin-inline-end: 0; }
-  [dir="rtl"] .zhizhen-app .report-stage .mr-2 { margin-inline-end: 8px; margin-inline-start: 0; }
-  [dir="rtl"] .zhizhen-app .report-stage :is(.lucide-arrow-left,.lucide-rotate-ccw) { transform: scaleX(-1); }
-  ::selection { background: #bfd0ff; color: #192a47; }
-  ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: var(--zz-line); border-radius: 4px; }
-  @media (max-width: 1100px) {
-    .zhizhen-app .nav-top { padding-inline: 32px; flex-wrap: wrap; }
-    .zhizhen-app .nav-utilities { gap: 8px; }
-    .zhizhen-app .connection { display: none; }
-    .zhizhen-app .stage-shell { padding-inline: 32px; }
-    .zhizhen-app .page-heading { align-items: flex-start; flex-direction: column; gap: 24px; }
-    .zhizhen-app .heading-aside { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
-    .zhizhen-app .heading-aside p { max-width: 280px; }
-    .zhizhen-app .intake-grid, .zhizhen-app .audit-grid, .zhizhen-app .workstation-grid { gap: 24px; }
-    .zhizhen-app .stage-link { padding-inline: 16px; font-size: 12px; gap: 8px; }
-  }
-  @media (max-width: 767px) {
-    .zhizhen-app .stage-shell { padding: 24px 20px 40px; }
-    .zhizhen-app .nav-top { padding: 16px 20px; gap: 16px; }
-    .zhizhen-app .brand-caption { display: none; }
-    .zhizhen-app .brand-name { font-size: 18px; }
-    .zhizhen-app .brand > .lucide { width: 24px; }
-    .zhizhen-app .nav-utilities { margin-inline-start: auto; }
-    .zhizhen-app .demo-nav { display: none; }
-    .zhizhen-app .language-control > span { display: none; }
-    .zhizhen-app .language-control select { max-width: 116px; }
-    .zhizhen-app .stage-link { flex-direction: column; align-items: flex-start; justify-content: flex-start; min-height: 80px; padding: 12px 8px; line-height: 1.5; font-size: 11px; overflow-wrap: anywhere; }
-    .zhizhen-app .stage-number { font-size: 16px; }
-    .zhizhen-app .intake-grid, .zhizhen-app .audit-grid, .zhizhen-app .workstation-grid { grid-template-columns: minmax(0,1fr); gap: 32px; }
-    .zhizhen-app .page-heading { margin-bottom: 24px; padding-bottom: 24px; }
-    .zhizhen-app .heading-aside .format-note { width: 100%; }
-    .zhizhen-app .heading-aside p { max-width: 100%; }
-    .zhizhen-app .resume-panel textarea { min-height: 320px; }
-    .zhizhen-app .audit-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; }
-    .zhizhen-app .main-score { grid-column: 1 / -1; }
-    .zhizhen-app .risk-count { padding-inline-start: 12px; }
-    .zhizhen-app .risk-count p { display: block; }
-    .zhizhen-app .risk-count > span { font-size: 12px; }
-    .zhizhen-app .risk-count strong { font-size: 32px; }
-    .zhizhen-app .source-document { max-height: 480px; padding: 20px; }
-    .zhizhen-app .task-launch { flex-direction: column; align-items: stretch; padding: 24px; }
-    .zhizhen-app .claim-entry { padding: 20px 12px; }
-    .zhizhen-app .test-controls { flex-wrap: wrap; gap: 16px; }
-    .zhizhen-app .telemetry-strip > span:last-child { margin-inline-start: 0; }
-    .zhizhen-app .timer-track { margin-top: -25px; }
-    html body .zhizhen-app .report-stage .print-card { padding: 24px 20px; }
-    html body .zhizhen-app .report-stage > div:first-child > div { flex-wrap: wrap; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .zhizhen-app *, .zhizhen-app *::before, .zhizhen-app *::after { transition: none !important; animation-duration: 1ms !important; scroll-behavior: auto !important; }
+
+  ::selection {
+    background: #cce0ff;
+    color: #002b80;
   }
 }
 
-/* Dedicated high-contrast light-mode print styling for Stage 4 Report PDF export */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cfd5df;
+  border-radius: 4px;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #333e50;
+}
+
+/* High-contrast light-mode A4 PDF print formatting for Final Hiring Report */
 @media print {
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 12mm;
   }
 
   html,
@@ -273,7 +74,7 @@
   body,
   html.dark body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #222222 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -282,24 +83,31 @@
     display: none !important;
   }
 
+  .print-full-width {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
   .print-card {
     background: #ffffff !important;
-    border: 1px solid #cbd5e1 !important;
-    color: #0f172a !important;
+    border: 1px solid #d1d5db !important;
+    color: #222222 !important;
     box-shadow: none !important;
     break-inside: avoid;
   }
 
   .print-text-dark {
-    color: #0f172a !important;
+    color: #222222 !important;
   }
 
   .print-text-muted {
-    color: #475569 !important;
+    color: #555555 !important;
   }
 
   .print-surface-subtle {
     background: #f8fafc !important;
-    border-color: #cbd5e1 !important;
+    border-color: #d1d5db !important;
   }
 }

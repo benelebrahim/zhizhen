@@ -10,13 +10,12 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        interface: ['"Segoe UI"', '"Microsoft YaHei"', '"Nirmala UI"', '"Tahoma"', "sans-serif"],
         sans: [
           '"PingFang SC"',
           '"Microsoft YaHei"',
-          '"Noto Sans SC"',
           "-apple-system",
           "BlinkMacSystemFont",
+          '"Segoe UI"',
           "sans-serif",
         ],
         mono: [
@@ -28,24 +27,18 @@ const config: Config = {
         ],
       },
       colors: {
-        dossier: {
-          page: "var(--zz-page)",
-          paper: "var(--zz-paper)",
-          inset: "var(--zz-inset)",
-          line: "var(--zz-line)",
-          ink: "var(--zz-ink)",
-          secondary: "var(--zz-secondary)",
-          muted: "var(--zz-muted)",
-        },
-        brand: {
-          DEFAULT: "#1D4ED8",
-          hover: "#1E40AF",
-          soft: "#EFF6FF",
-        },
-        surface: {
-          light: "#F8FAFC",
+        zp: {
+          canvas: "#F4F6F9",
           card: "#FFFFFF",
           border: "#E5E7EB",
+          blue: "#0052FF",
+          blueAlt: "#1D6BFF",
+          blueHover: "#003EE0",
+          blueSoft: "#F0F5FF",
+          yellow: "#FFD200",
+          ink: "#222222",
+          secondary: "#666666",
+          muted: "#8C95A6",
         },
       },
     },

@@ -1,0 +1,22 @@
+/* Print-blocking protection scoped strictly to /assess/[sessionId] (Candidate Portal).
+   Does NOT affect Recruiter Final Hiring Report A4 PDF printing in /recruiter/[sessionId]. */
+
+@media print {
+  .candidate-assessment-shell .candidate-screen-content {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  .candidate-assessment-shell .candidate-print-disabled-notice {
+    display: flex !important;
+    min-height: 85vh !important;
+    width: 100% !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+    padding: 48px 24px !important;
+  }
+}
