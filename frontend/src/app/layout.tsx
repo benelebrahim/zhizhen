@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { LanguageProvider } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "职真 (ZhiZhen) — 企业级 AI 招聘真实性核验与反简历注水平台",
@@ -13,9 +14,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
-      <body className="min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased transition-colors duration-150 dark:bg-[#0B1120] dark:text-[#F1F5F9]">
-        {children}
+    <html lang="zh-CN" dir="ltr" suppressHydrationWarning>
+      <body className="font-sans min-h-screen bg-[#F8FAFC] text-[#0F172A] antialiased transition-colors duration-150 dark:bg-[#0B1120] dark:text-[#F1F5F9]">
+        <LanguageProvider>{children}</LanguageProvider>
       </body>
     </html>
   );

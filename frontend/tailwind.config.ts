@@ -10,6 +10,7 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
+        interface: ['"Segoe UI"', '"Microsoft YaHei"', '"Nirmala UI"', '"Tahoma"', "sans-serif"],
         sans: [
           '"PingFang SC"',
           '"Microsoft YaHei"',
@@ -27,6 +28,15 @@ const config: Config = {
         ],
       },
       colors: {
+        dossier: {
+          page: "var(--zz-page)",
+          paper: "var(--zz-paper)",
+          inset: "var(--zz-inset)",
+          line: "var(--zz-line)",
+          ink: "var(--zz-ink)",
+          secondary: "var(--zz-secondary)",
+          muted: "var(--zz-muted)",
+        },
         brand: {
           DEFAULT: "#1D4ED8",
           hover: "#1E40AF",

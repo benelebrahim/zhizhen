@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useLanguage } from "@/lib/i18n";
 import Navbar from "@/components/Navbar";
 import IntakePanel from "@/components/IntakePanel";
 import AuditPanel from "@/components/AuditPanel";
@@ -28,6 +29,7 @@ const INITIAL_TELEMETRY: WorkstationTelemetry = {
 };
 
 export default function HomePage() {
+  const { t } = useLanguage();
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [healthError, setHealthError] = useState(false);
@@ -197,7 +199,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="zhizhen-app flex min-h-screen flex-col">
       <Navbar
         currentStage={currentStage}
         maxReachedStage={maxReachedStage}
@@ -265,7 +267,7 @@ export default function HomePage() {
       </main>
 
       <footer className="no-print border-t border-[#E5E7EB] bg-white py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-[#0F172A] dark:text-slate-400">
-        职真 (ZhiZhen) 企业级 AI 招聘核验平台 · 智联招聘企业赛道 · 大陆 DeepSeek 直连免 VPN
+        {t("footer")}
       </footer>
     </div>
   );
