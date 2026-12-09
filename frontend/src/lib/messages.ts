@@ -23,9 +23,9 @@ export const messages = {
   ],
 
   // Top Header & Navigation
-  brandRecruiter: ["智联招聘 · 职真", "Zhaopin · ZhiZhen"],
+  brandRecruiter: ["职真 ZhiZhen", "ZhiZhen"],
   portalBadgeRecruiter: ["企业招聘核验工作台", "Recruiter Verification Workbench"],
-  brandCandidate: ["智联招聘 · 岗位实战微测评", "Zhaopin · Practical Role Assessment"],
+  brandCandidate: ["职真测评", "ZhiZhen Assessment"],
   portalBadgeCandidate: ["候选人在线测评室", "Candidate Assessment Room"],
   roleHeaderPrefix: ["应聘岗位：", "Role: "],
   langSwitchAria: ["切换界面语言（中文 / English）", "Switch interface language (Chinese / English)"],
@@ -700,22 +700,10 @@ export const messages = {
     "Already on the final work sample; no switches remaining.",
   ],
   errDuplicateSubmit: ["该测评答卷已提交，请勿重复提交。", "This assessment has already been submitted."],
-  navHome: ["首页","Home"],
-  navJobs: ["职位","Jobs"],
-  navCities: ["城市频道","Cities"],
-  navAi: ["AI求职","AI Careers"],
-  navSideJobs: ["找副业","Side Jobs"],
-  navGovernment: ["政企","Public Sector"],
-  navCampus: ["校招","Graduates"],
-  navHighPay: ["高薪","High Pay"],
-  navOverseas: ["海归","Returnees"],
-  navAbroad: ["驻外","Overseas"],
-  navAssessment: ["测评","Assessment"],
-  navCommunity: ["职Q","ZhiQ"],
-  navHire: ["我要招人","Hire Talent"],
-  mainNavigation: ["智联招聘导航","Zhaopin navigation"],
   searchPlaceholder: ["搜索候选人、岗位或会话编号","Search candidate, role or session ID"],
   searchButton: ["搜索","Search"],
+  clearSearch: ["清除","Clear"],
+  searchResultsCount: ["找到 {count} 个会话","{count} matching sessions"],
   loadingSessions: ["加载候选人会话","Loading candidate sessions"],
   emptyListText: ["暂无候选人会话","No candidate sessions yet"],
   noSearchResults: ["没有匹配的候选人会话，请尝试其他关键词","No matching candidate sessions. Try another search."],
@@ -769,3 +757,4 @@ export const messages = {
 } as const satisfies Record<string, BilingualPair>;
 
 export type MessageKey = keyof typeof messages;
+

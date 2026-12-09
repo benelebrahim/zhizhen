@@ -225,7 +225,7 @@ export default function RecruiterWorkbench({
 
 
   return <div className="zp-app flex min-h-screen flex-col">
-    <PortalHeader portal="recruiter" health={health} healthError={healthError} onSearch={setSessionSearch}/>
+    <PortalHeader portal="recruiter" health={health} healthError={healthError} onSearch={activeSessionId ? undefined : setSessionSearch}/>
     <main className="zp-workbench print-full-width">
       <div className="zp-list-toolbar no-print">
         <div><h1>{t("sidebarListHeader")} <span>{t("sidebarCount",{count:sessions.length})}</span></h1></div>
@@ -237,6 +237,7 @@ export default function RecruiterWorkbench({
         </div>
       </div>
       {!activeSessionId ? <section className="zp-session-list">
+        {sessionSearch.trim() && !isLoadingList ? <p className="zp-search-count">{t("searchResultsCount", {count: visibleSessions.length})}</p> : null}
         {isLoadingList ? <div className="zp-list-empty"><Loader2 className="animate-spin" aria-label={t("loadingSessions")}/></div>
         : visibleSessions.length===0 ? <p className="zp-list-empty">{t(sessionSearch.trim() ? "noSearchResults" : "emptyListText")}</p>
         : <ul>{visibleSessions.map(item=>{
@@ -387,3 +388,4 @@ export default function RecruiterWorkbench({
     <NewCandidateDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} onSessionCreated={handleSessionCreated}/>
   </div>;
 }
+

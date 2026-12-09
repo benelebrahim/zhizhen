@@ -39,13 +39,10 @@ html.dark {
   :is(.zp-app,.zp-candidate) bdi { unicode-bidi: isolate; overflow-wrap: anywhere; }
   .zp-header { width: 100%; }
   .zp-nav-bar { background: #426eff; color: white; }
-  .zp-nav-inner { max-width: 1200px; margin-inline: auto; height: 48px; display: flex; align-items: center; gap: 16px; padding-inline: 0; overflow-x: auto; scrollbar-width: none; }
-  .zp-nav-inner::-webkit-scrollbar { display: none; }
-  .zp-nav-links { display: flex; gap: 22px; align-items: center; height: 48px; white-space: nowrap; flex: 1; }
-  .zp-nav-links > span { flex-shrink: 0; font-size: 14px; line-height: 48px; height: 48px; position: relative; }
-  .zp-nav-links .is-active:after { content: ""; position: absolute; height: 2px; background: white; inset-inline: 2px; bottom: 5px; }
+  .zp-nav-inner { max-width: 1200px; margin-inline: auto; height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-inline: 16px; }
+  .zp-brand { font-size: 16px; line-height: 24px; font-weight: 700; color: white; white-space: nowrap; }
+  .zp-brand-link { display: inline-flex; align-items: center; text-decoration: none; }
   .zp-nav-tools { display: flex; flex-shrink: 0; gap: 12px; align-items: center; white-space: nowrap; }
-  .zp-hiring-link { font-size: 14px; }
   .zp-language { height: 32px; display: inline-flex; padding: 2px; border-radius: 6px; background: var(--zp-card); }
   .zp-language button { min-width: 44px; height: 28px; font-size: 13px; padding-inline: 10px; color: var(--zp-secondary); border-radius: 4px; }
   .zp-language button[aria-pressed="true"] { background: #426eff; color: white; }
@@ -56,6 +53,10 @@ html.dark {
   .zp-search input { min-width: 0; width: 100%; flex: 1; height: 48px; background: transparent; font-size: 16px; padding: 0 12px 0 0; border: 0; color: var(--zp-ink); }
   .zp-search input:focus-visible { outline: 2px solid var(--zp-blue); outline-offset: -3px; }
   .zp-search button { height: 48px; padding-inline: 32px; min-width: 100px; background: #587cf7; color: white; font-size: 16px; white-space: nowrap; }
+  .zp-search .zp-search-clear { display: inline-flex; align-items: center; gap: 4px; height: 48px; min-width: 0; padding-inline: 12px; background: transparent; color: var(--zp-secondary); font-size: 14px; }
+  .zp-search .zp-search-clear .lucide { width: 14px; height: 14px; margin: 0; }
+  .zp-search-count { font-size: 13px; line-height: 20px; color: var(--zp-secondary); margin: 0 0 12px; padding: 16px 24px 0; }
+  .zp-header-sub { max-width: 1200px; margin: 16px auto 24px; padding-inline: 16px; }
   .zp-header-role { font-size: 13px; margin-top: 12px; color: var(--zp-secondary); }
   .zp-header-timer { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
   .zp-header-timer > span { display: inline-flex; gap: 8px; align-items: center; }
@@ -212,7 +213,6 @@ html.dark {
   }
   @media (max-width: 639px) {
     .zp-nav-inner { margin: 0; width: 100%; padding-inline: 12px; }
-    .zp-nav-links { gap: 20px; flex-shrink: 0; flex-grow: 0; }
     .zp-nav-tools { gap: 8px; padding-right: 12px; }
     .zp-search-region { margin-block: 16px; }
     .zp-search button { min-width: 72px; padding-inline: 16px; }
@@ -323,3 +323,4 @@ html.dark ::-webkit-scrollbar-thumb { background: #2a333e; border-radius: 4px; }
   .zp-transcript { white-space: pre-wrap; overflow-wrap: anywhere; max-height: none; font: 11px/1.6 Arial, "Microsoft YaHei", sans-serif; }
   .zp-dimension-row { padding-block: 2mm; break-inside: avoid; }
 }
+
