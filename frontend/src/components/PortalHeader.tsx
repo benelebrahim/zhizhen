@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { Clock, Loader2, Moon, Search, Send, Sun, X } from "lucide-react";
+import ZhiZhenLogo from "@/components/ZhiZhenLogo";
 import { useLanguage } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import type { HealthResponse } from "@/types/api";
@@ -23,7 +24,14 @@ export default function PortalHeader({portal, candidateRoleTitle, timerControls=
   const showSearch = portal==="recruiter" && typeof onSearch==="function";
   const handleSearchChange = (value: string) => { setSearchText(value); onSearch?.(value); };
   const handleClearSearch = () => { setSearchText(""); onSearch?.(""); };
-  const brand = (<span className="zp-brand">{t(portal==="recruiter" ? "brandRecruiter" : "brandCandidate")}</span>);
+  const brand = (
+    <ZhiZhenLogo
+      variant="horizontal"
+      size="sm"
+      tone="on-blue"
+      label={t(portal === "recruiter" ? "brandRecruiter" : "brandCandidate")}
+    />
+  );
   return <header className="zp-header no-print">
     <div className="zp-nav-bar"><div className="zp-nav-inner">
       {portal==="recruiter" ? <Link href="/recruiter" className="zp-brand-link">{brand}</Link> : brand}

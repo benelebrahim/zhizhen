@@ -4,12 +4,14 @@ import React from "react";
 
 interface ZhiZhenLogoProps {
   /**
-   * "horizontal": Shield mark + clean horizontal wordmark (ideal for 64px top navbars & report headers)
+   * "horizontal": Shield mark + clean horizontal wordmark
    * "stacked": Official full vertical lockup (Shield + 职真 + ZhiZhen) with transparent background
    * "mark": Shield emblem alone
    */
   variant?: "horizontal" | "stacked" | "mark";
   size?: "sm" | "md" | "lg";
+  tone?: "default" | "on-blue";
+  label?: string;
   subtitle?: string;
   className?: string;
 }
@@ -17,6 +19,8 @@ interface ZhiZhenLogoProps {
 export default function ZhiZhenLogo({
   variant = "horizontal",
   size = "md",
+  tone = "default",
+  label,
   subtitle,
   className = "",
 }: ZhiZhenLogoProps) {
@@ -25,7 +29,7 @@ export default function ZhiZhenLogo({
     return (
       <img
         src="/zhizhen-mark.png"
-        alt="职真 ZhiZhen"
+        alt={label || "职真 ZhiZhen"}
         width={dim}
         height={dim}
         className={`shrink-0 select-none object-contain ${className}`}
@@ -39,14 +43,14 @@ export default function ZhiZhenLogo({
       <div className={`inline-flex flex-col items-center select-none ${className}`}>
         <img
           src="/zhizhen-logo.png"
-          alt="职真 ZhiZhen"
+          alt={label || "职真 ZhiZhen"}
           width={widthPx}
           style={{ height: "auto" }}
           className="block object-contain dark:hidden"
         />
         <img
           src="/zhizhen-logo-dark.png"
-          alt="职真 ZhiZhen"
+          alt={label || "职真 ZhiZhen"}
           width={widthPx}
           style={{ height: "auto" }}
           className="hidden object-contain dark:block"
@@ -55,39 +59,53 @@ export default function ZhiZhenLogo({
     );
   }
 
-  const markPx = size === "sm" ? 30 : size === "lg" ? 40 : 34;
+  const markPx = size === "sm" ? 24 : size === "lg" ? 36 : 30;
+  const isOnBlue = tone === "on-blue";
 
   return (
-    <div className={`inline-flex items-center gap-3 select-none ${className}`}>
-      <img
-        src="/zhizhen-mark.png"
-        alt="职真 ZhiZhen"
-        width={markPx}
-        height={markPx}
-        className="shrink-0 object-contain"
-      />
-      <div className="flex items-center gap-2.5">
-        <div className="flex items-baseline gap-1.5 leading-none">
-          <span className="text-[18px] font-bold tracking-tight text-[#20293C] dark:text-[#F4F7FC]">
-            职真
+    <div className={`inline-flex items-center gap-2 select-none ${className}`}>
+      <span
+        className={
+          isOnBlue
+            ? "inline-flex shrink-0 items-center justify-center rounded-[6px] bg-white p-[2px]"
+            : "inline-flex shrink-0 items-center justify-center"
+        }
+      >
+        <img
+          src="/zhizhen-mark.png"
+          alt=""
+          aria-hidden="true"
+          width={markPx}
+          height={markPx}
+          className="shrink-0 object-contain"
+        />
+      </span>
+      <span
+        className={
+          isOnBlue
+            ? "zp-brand"
+            : "text-[16px] font-bold tracking-tight text-[#20293C] dark:text-[#F4F7FC]"
+        }
+      >
+        {label || "职真 ZhiZhen"}
+      </span>
+      {subtitle && (
+        <>
+          <span
+            className={`hidden h-4 w-px sm:inline-block ${
+              isOnBlue ? "bg-white/30" : "bg-slate-200 dark:bg-slate-700"
+            }`}
+            aria-hidden="true"
+          />
+          <span
+            className={`hidden text-[13px] font-medium sm:inline-block ${
+              isOnBlue ? "text-white/85" : "text-slate-500 dark:text-slate-400"
+            }`}
+          >
+            {subtitle}
           </span>
-          <span className="text-[13.5px] font-semibold tracking-tight text-[#475569] dark:text-[#94A3B8]">
-            ZhiZhen
-          </span>
-        </div>
-
-        {subtitle && (
-          <>
-            <span
-              className="hidden h-4 w-px bg-slate-200 sm:inline-block dark:bg-slate-700"
-              aria-hidden="true"
-            />
-            <span className="hidden text-[13.5px] font-medium text-slate-500 sm:inline-block dark:text-slate-400">
-              {subtitle}
-            </span>
-          </>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

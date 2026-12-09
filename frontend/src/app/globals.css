@@ -13,8 +13,12 @@
   }
   html, body {
     background: var(--zp-canvas); color: var(--zp-ink);
-    font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Arial, sans-serif;
-    font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.006em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
   ::selection { background: #ccd8ff; color: #1f2937; }
 }
@@ -25,11 +29,11 @@ html.dark {
     --zp-ink: #f3f4f6; --zp-secondary: #9aa5b1; --zp-muted: #9aa5b1;
   }
 @media screen {
-  :is(.zp-app,.zp-candidate) { font-size: 14px; line-height: 22px; line-break: strict; }
+  :is(.zp-app,.zp-candidate) { font-size: 15px; line-height: 24px; line-break: strict; }
   :is(.zp-app,.zp-candidate) :is(h1,h2,h3,h4,p) { overflow-wrap: break-word; }
-  :is(.zp-app,.zp-candidate) h1 { font-size: 20px; line-height: 28px; font-weight: 700; }
-  :is(.zp-app,.zp-candidate) h2 { font-size: 16px; line-height: 24px; font-weight: 700; }
-  :is(.zp-app,.zp-candidate) h3 { font-size: 14px; line-height: 22px; font-weight: 600; }
+  :is(.zp-app,.zp-candidate) h1 { font-size: 22px; line-height: 30px; font-weight: 700; letter-spacing: -0.015em; }
+  :is(.zp-app,.zp-candidate) h2 { font-size: 17px; line-height: 25px; font-weight: 600; }
+  :is(.zp-app,.zp-candidate) h3 { font-size: 15px; line-height: 23px; font-weight: 600; }
   html body :is(.zp-app,.zp-candidate) .text-xs { font-size: 13px; line-height: 20px; }
   :is(.zp-app,.zp-candidate) .lucide { width: 16px; height: 16px; stroke-width: 1.5; flex-shrink: 0; }
   :is(.zp-app,.zp-candidate) :is(button,a,input,textarea,select,summary,[tabindex]):focus-visible { outline: 2px solid var(--zp-blue); outline-offset: 3px; }
@@ -111,7 +115,7 @@ html.dark {
   .zp-card-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--zp-border); }
   .zp-meta { font-size: 13px; line-height: 20px; color: var(--zp-secondary); }
   .zp-resume-source > .zp-card-heading, .zp-claims > .zp-card-heading { padding: 16px; margin: 0; }
-  .zp-resume-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 20px; font-size: 14px; line-height: 24px; max-height: 800px; overflow-y: auto; }
+  .zp-resume-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 20px; font-size: 15px; line-height: 26px; max-height: 800px; overflow-y: auto; }
   .zp-filter-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; max-width: 100%; }
   .zp-filter-pills button { height: 32px; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--zp-border); border-radius: 6px; padding: 4px 10px; font-size: 12px; color: var(--zp-secondary); }
   .zp-filter-pills button[aria-pressed="true"] { background: var(--zp-blue-soft); color: #426eff; border-color: #426eff; }
@@ -119,9 +123,9 @@ html.dark {
   .zp-claim.is-selected { border-inline-start-color: #426eff; }
   .zp-claim-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--zp-secondary); }
   .zp-claim-id { margin-inline-start: auto; font-size: 12px; color: var(--zp-muted); }
-  .zp-claim-title { display: block; width: 100%; text-align: start; font-size: 16px; line-height: 24px; font-weight: 700; margin-block: 12px; }
+  .zp-claim-title { display: block; width: 100%; text-align: start; font-size: 16px; line-height: 24px; font-weight: 600; margin-block: 12px; }
   .zp-claim blockquote { margin: 0 0 12px; border-left: 2px solid #ccd8ff; padding-left: 12px; }
-  .zp-claim blockquote p, .zp-claim details p, .zp-interview-question p { font-size: 14px; line-height: 22px; margin-top: 4px; }
+  .zp-claim blockquote p, .zp-claim details p, .zp-interview-question p { font-size: 14.5px; line-height: 23px; margin-top: 4px; }
   .zp-reasoning summary { cursor: pointer; color: #426eff; font-size: 13px; min-height: 32px; }
   .zp-reasoning:not([open]) .when-open, .zp-reasoning[open] .when-closed { display: none; }
   .zp-interview-question { display: flex; justify-content: space-between; gap: 12px; padding: 12px; margin-top: 12px; border: 1px solid var(--zp-border); border-radius: 6px; }
@@ -184,7 +188,7 @@ html.dark {
   .zp-event-log th { font-weight: 500; background: var(--zp-subtle); }
   .zp-timeline-toggle { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; font-size: 13px; color: #426eff; min-height: 32px; }
   .zp-transcript-heading { margin-top: 16px; }
-  .zp-transcript { font-family: inherit; font-size: 14px; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 8px; }
+  .zp-transcript { font-family: inherit; font-size: 14.5px; line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 8px; }
   .zp-transcript p { min-height: 22px; }
   .zp-transcript p:has(> strong) { margin-top: 16px; }
   .zp-transcript p:not(:has(> strong)) { padding-left: 12px; }

@@ -11,17 +11,22 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: [
-          '"PingFang SC"',
-          '"Microsoft YaHei"',
           "-apple-system",
           "BlinkMacSystemFont",
+          '"Segoe UI Variable Text"',
           '"Segoe UI"',
+          '"PingFang SC"',
+          '"HarmonyOS Sans SC"',
+          '"Hiragino Sans GB"',
+          '"Microsoft YaHei UI"',
+          '"Microsoft YaHei"',
           "sans-serif",
         ],
         mono: [
+          '"JetBrains Mono"',
           '"Cascadia Code"',
-          '"Consolas"',
           '"SFMono-Regular"',
+          '"Consolas"',
           "Menlo",
           "monospace",
         ],
