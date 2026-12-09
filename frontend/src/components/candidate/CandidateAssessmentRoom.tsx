@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpen,
+  Camera,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -23,6 +24,7 @@ import {
   Layers,
   Loader2,
   Lock,
+  Maximize2,
   Moon,
   Play,
   RotateCcw,
@@ -32,8 +34,11 @@ import {
   ShieldCheck,
   SkipForward,
   Sun,
+  Video,
+  VideoOff,
   X,
 } from "lucide-react";
+import CandidateCameraOverlay from "@/components/CandidateCameraOverlay";
 import PortalHeader from "@/components/PortalHeader";
 import { useProctoringMonitor } from "@/hooks/useProctoringMonitor";
 import { localizeError, useLanguage, type Translator } from "@/lib/i18n";
@@ -45,6 +50,7 @@ import {
   nextCandidateSample,
   startCandidateAnswering,
   submitCandidateAssessment,
+  uploadCandidateRecording,
 } from "@/lib/api";
 import type {
   CandidateActiveSessionResponse,
@@ -79,8 +85,66 @@ function isHighSeverityCandidateEvent(evType: TelemetryEventType): boolean {
     evType === "paste_attempt" ||
     evType === "abnormal_text_burst" ||
     evType === "devtools_shortcut" ||
-    evType === "window_shrunk_splitscreen"
+    evType === "window_shrunk_splitscreen" ||
+    evType === "fullscreen_exited" ||
+    evType === "camera_disconnected"
   );
+}
+
+const PREFERRED_RECORDING_MIME_TYPES = [
+  "video/webm;codecs=vp9",
+  "video/webm;codecs=vp8",
+  "video/webm",
+  "video/mp4",
+] as const;
+
+function pickSupportedVideoMimeType(): string {
+  if (
+    typeof window !== "undefined" &&
+    typeof MediaRecorder !== "undefined" &&
+    typeof MediaRecorder.isTypeSupported === "function"
+  ) {
+    for (const mime of PREFERRED_RECORDING_MIME_TYPES) {
+      if (MediaRecorder.isTypeSupported(mime)) {
+        return mime;
+      }
+    }
+  }
+  return "video/webm";
+}
+
+function requestBrowserFullscreenSync(): void {
+  if (typeof document === "undefined") return;
+  try {
+    if (document.fullscreenElement) return;
+    const req = document.documentElement?.requestFullscreen;
+    if (typeof req === "function") {
+      const result = req.call(document.documentElement);
+      if (result && typeof result.catch === "function") {
+        result.catch(() => {
+          // Ignore browser rejection; non-dismissible fullscreen bar allows retry
+        });
+      }
+    }
+  } catch {
+    // Ignore unsupported fullscreen API
+  }
+}
+
+function exitBrowserFullscreenSafe(): void {
+  if (typeof document === "undefined") return;
+  try {
+    if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+      const result = document.exitFullscreen();
+      if (result && typeof result.catch === "function") {
+        result.catch(() => {
+          // Ignore exit error
+        });
+      }
+    }
+  } catch {
+    // Ignore exit error
+  }
 }
 
 function formatCandidateBannerText(
@@ -112,6 +176,10 @@ function formatCandidateBannerText(
       return t("alertBannerDevtools", { phase: phaseLabel });
     case "abnormal_text_burst":
       return t("alertBannerBurst", { phase: phaseLabel });
+    case "fullscreen_exited":
+      return t("alertBannerFullscreenExit", { phase: phaseLabel });
+    case "camera_disconnected":
+      return t("alertBannerCameraDisconnected", { phase: phaseLabel });
     default:
       return t("warnShortcutDetected");
   }
@@ -153,6 +221,10 @@ function formatCandidateAlertEntry(
       return t("candEvDevtools");
     case "abnormal_text_burst":
       return t("candEvTextBurst");
+    case "fullscreen_exited":
+      return t("candEvFullscreenExited");
+    case "camera_disconnected":
+      return t("candEvCameraDisconnected");
     default:
       return t("warnShortcutDetected");
   }
@@ -258,6 +330,22 @@ export default function CandidateAssessmentRoom({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [autoSubmitted, setAutoSubmitted] = useState(false);
 
+  // Camera readiness, MediaRecorder & disconnect states
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [cameraStatus, setCameraStatus] = useState<
+    "idle" | "checking" | "ready" | "error"
+  >("idle");
+  const [cameraErrorKey, setCameraErrorKey] = useState<MessageKey | null>(null);
+  const [cameraDisconnected, setCameraDisconnected] = useState(false);
+  const [isRecordingVideo, setIsRecordingVideo] = useState(false);
+
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const lobbyVideoRef = useRef<HTMLVideoElement | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const recordingMimeTypeRef = useRef<string>("video/webm");
+  const recordingStartedAtRef = useRef<number | null>(null);
+
   // Adaptive format answer states
   const [codeAnswer, setCodeAnswer] = useState("");
   const [simAnswer, setSimAnswer] = useState("");
@@ -279,11 +367,266 @@ export default function CandidateAssessmentRoom({
 
   const proctoring = useProctoringMonitor({
     sessionId,
-    enabled: Boolean(activeSession),
+    enabled: Boolean(activeSession) && !isSubmitting,
     phase: activeSession?.phase || "reading",
     sampleSlot: activeSession?.active_slot_index || 0,
     initialAlerts: activeSession?.candidate_alerts,
   });
+
+  // Camera stream lifecycle & MediaRecorder helpers
+  const stopCameraTracks = useCallback(() => {
+    const stream = cameraStreamRef.current;
+    if (stream) {
+      stream.getTracks().forEach((track) => {
+        try {
+          track.stop();
+        } catch {
+          // Ignore track stop errors
+        }
+      });
+      cameraStreamRef.current = null;
+    }
+    setCameraStream(null);
+  }, []);
+
+  const stopCameraAndFullscreen = useCallback(() => {
+    const rec = mediaRecorderRef.current;
+    if (rec && rec.state !== "inactive") {
+      try {
+        rec.stop();
+      } catch {
+        // Ignore stop errors during teardown
+      }
+    }
+    mediaRecorderRef.current = null;
+    setIsRecordingVideo(false);
+    stopCameraTracks();
+    exitBrowserFullscreenSafe();
+  }, [stopCameraTracks]);
+
+  const startVideoRecording = useCallback((stream: MediaStream) => {
+    if (typeof window === "undefined" || typeof MediaRecorder === "undefined") {
+      return;
+    }
+    if (
+      mediaRecorderRef.current &&
+      mediaRecorderRef.current.state === "recording"
+    ) {
+      return;
+    }
+    const liveTrack = stream
+      .getVideoTracks()
+      .find((tr) => tr.readyState === "live");
+    if (!liveTrack) return;
+
+    const chosenMime = pickSupportedVideoMimeType();
+    let recorder: MediaRecorder;
+    try {
+      recorder = new MediaRecorder(stream, {
+        mimeType: chosenMime,
+        videoBitsPerSecond: 300_000,
+      });
+    } catch {
+      try {
+        recorder = new MediaRecorder(stream, {
+          videoBitsPerSecond: 300_000,
+        });
+      } catch {
+        return;
+      }
+    }
+
+    recordingChunksRef.current = [];
+    recordingMimeTypeRef.current = recorder.mimeType || chosenMime || "video/webm";
+    recordingStartedAtRef.current = Date.now();
+
+    recorder.ondataavailable = (ev: BlobEvent) => {
+      if (ev.data && ev.data.size > 0) {
+        recordingChunksRef.current.push(ev.data);
+      }
+    };
+    recorder.onstop = () => {
+      setIsRecordingVideo(false);
+    };
+
+    try {
+      recorder.start(2000);
+      mediaRecorderRef.current = recorder;
+      setIsRecordingVideo(true);
+    } catch {
+      setIsRecordingVideo(false);
+    }
+  }, []);
+
+  const stopAndCollectRecording = useCallback(async (): Promise<{
+    blob: Blob | null;
+    durationSec: number;
+    mimeType: string;
+  }> => {
+    const recorder = mediaRecorderRef.current;
+    const mimeType = recordingMimeTypeRef.current || "video/webm";
+    const startedAt = recordingStartedAtRef.current;
+    const durationSec = startedAt
+      ? Math.max(1, Math.round((Date.now() - startedAt) / 1000))
+      : 0;
+
+    if (recorder && recorder.state !== "inactive") {
+      await new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timeoutId);
+          resolve();
+        };
+        const timeoutId = window.setTimeout(finish, 3000);
+        const prevOnStop = recorder.onstop;
+        recorder.onstop = (ev) => {
+          if (typeof prevOnStop === "function") {
+            try {
+              prevOnStop.call(recorder, ev);
+            } catch {
+              // Ignore
+            }
+          }
+          finish();
+        };
+        try {
+          if (recorder.state === "recording") {
+            try {
+              recorder.requestData();
+            } catch {
+              // Ignore if unsupported
+            }
+          }
+          recorder.stop();
+        } catch {
+          finish();
+        }
+      });
+    }
+
+    mediaRecorderRef.current = null;
+    setIsRecordingVideo(false);
+
+    const chunks = recordingChunksRef.current;
+    if (!chunks || chunks.length === 0) {
+      return { blob: null, durationSec, mimeType };
+    }
+    const blob = new Blob(chunks, { type: mimeType });
+    return {
+      blob: blob.size > 0 ? blob : null,
+      durationSec,
+      mimeType,
+    };
+  }, []);
+
+  const handleEnableCamera = useCallback(async () => {
+    setCameraErrorKey(null);
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.mediaDevices ||
+      typeof navigator.mediaDevices.getUserMedia !== "function"
+    ) {
+      setCameraStatus("error");
+      setCameraErrorKey("cameraErrUnsupported");
+      return;
+    }
+
+    setCameraStatus("checking");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 360 },
+          frameRate: { ideal: 15, max: 20 },
+        },
+        audio: false,
+      });
+
+      // Replace any previous stream cleanly
+      if (cameraStreamRef.current && cameraStreamRef.current !== stream) {
+        cameraStreamRef.current.getTracks().forEach((tr) => tr.stop());
+      }
+      cameraStreamRef.current = stream;
+      setCameraStream(stream);
+      setCameraStatus("ready");
+      setCameraDisconnected(false);
+    } catch (err) {
+      setCameraStatus("error");
+      const errName =
+        err instanceof DOMException || err instanceof Error ? err.name : "";
+      if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+        setCameraErrorKey("cameraErrDenied");
+      } else if (
+        errName === "NotFoundError" ||
+        errName === "DevicesNotFoundError"
+      ) {
+        setCameraErrorKey("cameraErrNotFound");
+      } else if (
+        errName === "NotReadableError" ||
+        errName === "TrackStartError"
+      ) {
+        setCameraErrorKey("cameraErrInUse");
+      } else {
+        setCameraErrorKey("cameraErrGeneric");
+      }
+    }
+  }, []);
+
+  const handleCameraTrackDisconnected = useCallback(
+    (reason: string) => {
+      if (hasSubmittedRef.current) return;
+      setCameraDisconnected(true);
+      proctoring.reportCameraDisconnected(reason);
+    },
+    [proctoring]
+  );
+
+  const handleCameraTrackRestored = useCallback(() => {
+    setCameraDisconnected(false);
+  }, []);
+
+  // Attach lobby camera stream to mirrored preview <video> element
+  useEffect(() => {
+    if (session?.status !== "published") return;
+    const el = lobbyVideoRef.current;
+    if (!el) return;
+    el.srcObject = cameraStream;
+    if (cameraStream) {
+      el.play().catch(() => {
+        // Ignore autoplay promise rejection
+      });
+    }
+    return () => {
+      if (el.srcObject === cameraStream) {
+        el.srcObject = null;
+      }
+    };
+  }, [cameraStream, session?.status]);
+
+  // Start continuous MediaRecorder as soon as candidate enters active assessment
+  useEffect(() => {
+    if (!activeSession || isSubmitting || hasSubmittedRef.current) return;
+    const stream = cameraStreamRef.current;
+    if (stream && !mediaRecorderRef.current) {
+      startVideoRecording(stream);
+    }
+  }, [activeSession, cameraStream, isSubmitting, startVideoRecording]);
+
+  // Auto-release camera tracks and exit fullscreen when receipt screen renders
+  useEffect(() => {
+    if (session?.status === "completed") {
+      stopCameraAndFullscreen();
+    }
+  }, [session?.status, stopCameraAndFullscreen]);
+
+  // Cleanup camera tracks, recorder, and fullscreen on unmount
+  useEffect(() => {
+    return () => {
+      stopCameraAndFullscreen();
+    };
+  }, [stopCameraAndFullscreen]);
 
   // Close candidate alert popover on outside click
   useEffect(() => {
@@ -492,6 +835,26 @@ export default function CandidateAssessmentRoom({
       }
 
       try {
+        // 1. Stop MediaRecorder cleanly (with 3-second safety timeout) & upload video
+        const { blob, durationSec, mimeType } = await stopAndCollectRecording();
+        if (blob && blob.size > 0) {
+          try {
+            await uploadCandidateRecording(sessionId, {
+              file: blob,
+              durationSec,
+              mimeType,
+              lang: languageRef.current,
+            });
+          } catch (uploadErr) {
+            // Gracefully log upload failure so candidate's written answers are never lost
+            console.warn(
+              "[ZhiZhen] Candidate camera recording upload failed; continuing answer submission:",
+              uploadErr
+            );
+          }
+        }
+
+        // 2. Submit candidate answers reliably
         await submitCandidateAssessment(sessionId, {
           task_format: fmt,
           candidate_answer: rawAnswer,
@@ -504,6 +867,9 @@ export default function CandidateAssessmentRoom({
             pasted_char_total: 0,
           },
         });
+
+        // 3. Transition to locked receipt, stop webcam tracks & exit fullscreen
+        stopCameraAndFullscreen();
         setSession({
           session_id: sessionId,
           status: "completed",
@@ -516,6 +882,7 @@ export default function CandidateAssessmentRoom({
           msg.includes("已提交") ||
           msg.toLowerCase().includes("already been submitted")
         ) {
+          stopCameraAndFullscreen();
           setSession({
             session_id: sessionId,
             status: "completed",
@@ -535,6 +902,8 @@ export default function CandidateAssessmentRoom({
       proctoring.localPasteAttemptCount,
       proctoring.localTabSwitchCount,
       sessionId,
+      stopAndCollectRecording,
+      stopCameraAndFullscreen,
       t,
     ]
   );
@@ -590,12 +959,19 @@ export default function CandidateAssessmentRoom({
   }, [activeSession, t]);
 
   const handleBeginFromLobby = async () => {
+    if (cameraStatus !== "ready" || !cameraStreamRef.current) return;
+    // Invoke fullscreen synchronously as a direct user gesture before awaiting /begin
+    requestBrowserFullscreenSync();
     setActionError(null);
     setIsBeginning(true);
     try {
       const started = await beginCandidateAssessment(sessionId);
       setSession(started);
+      if (cameraStreamRef.current) {
+        startVideoRecording(cameraStreamRef.current);
+      }
     } catch (err) {
+      exitBrowserFullscreenSafe();
       setActionError(err instanceof Error ? err.message : t("errNetwork"));
     } finally {
       setIsBeginning(false);
@@ -843,14 +1219,115 @@ export default function CandidateAssessmentRoom({
                   {t("lobbyRule4Desc")}
                 </p>
               </div>
+
+              <div className="rounded-lg border border-[#BBD2FF] bg-[#F0F5FF]/70 p-4 sm:col-span-2 dark:border-[#2B436E] dark:bg-[#17253B]/60">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
+                  <Video className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
+                  <span>5. {t("lobbyRule5Title")}</span>
+                </div>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
+                  {t("lobbyRule5Desc")}
+                </p>
+              </div>
             </div>
 
-            <div className="mt-6 flex justify-end border-t border-[#E5E7EB] pt-5 dark:border-[#2A3342]">
+            {/* Required Pre-Start Camera Readiness Check Card */}
+            <div
+              data-testid="lobby-camera-check"
+              className="mt-5 rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 sm:p-5 dark:border-[#2A3342] dark:bg-[#0D1117]"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Camera className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
+                    <h2 className="text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
+                      {t("lobbyCameraTitle")}
+                    </h2>
+                    {cameraStatus === "ready" && (
+                      <span
+                        data-testid="camera-ready-badge"
+                        className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                      >
+                        <CheckCircle2 className="h-3 w-3" />
+                        <span>{t("cameraReadyBadge")}</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
+                    {t("lobbyCameraDesc")}
+                  </p>
+
+                  {cameraStatus === "error" && cameraErrorKey && (
+                    <div
+                      role="alert"
+                      data-testid="camera-error-alert"
+                      className="mt-2.5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                    >
+                      <VideoOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{t(cameraErrorKey)}</span>
+                    </div>
+                  )}
+
+                  {cameraStatus !== "ready" && (
+                    <div className="mt-3">
+                      <button
+                        type="button"
+                        onClick={() => void handleEnableCamera()}
+                        disabled={cameraStatus === "checking"}
+                        data-testid="enable-camera-btn"
+                        className="inline-flex h-9 items-center gap-2 rounded-[6px] border border-[#0052FF] bg-white px-4 text-xs font-semibold text-[#0052FF] transition-colors hover:bg-[#F0F5FF] disabled:opacity-60 dark:border-[#3B82F6] dark:bg-[#161B22] dark:text-[#8AB8FF] dark:hover:bg-[#17253B]"
+                      >
+                        {cameraStatus === "checking" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Camera className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {t(
+                            cameraStatus === "checking"
+                              ? "enablingCameraBtn"
+                              : cameraStatus === "error"
+                              ? "retryCameraBtn"
+                              : "enableCameraBtn"
+                          )}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Compact Live Mirrored Lobby Preview */}
+                {cameraStatus === "ready" && cameraStream && (
+                  <div className="relative h-[108px] w-[176px] shrink-0 overflow-hidden rounded-[8px] border border-emerald-400/70 bg-slate-950 shadow-sm">
+                    <video
+                      ref={lobbyVideoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      style={{ transform: "scaleX(-1)" }}
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      <span>{t("cameraReadyBadge")}</span>
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="mt-6 flex flex-col items-stretch justify-between gap-3 border-t border-[#E5E7EB] pt-5 sm:flex-row sm:items-center dark:border-[#2A3342]">
+              <p className="text-xs text-[#666666] dark:text-[#9BA6B8]">
+                {cameraStatus === "ready"
+                  ? t("cameraReadyBadge")
+                  : t("cameraNotReadyHint")}
+              </p>
               <button
                 type="button"
                 onClick={() => void handleBeginFromLobby()}
-                disabled={isBeginning}
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-[#0052FF] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#003EE0] disabled:opacity-60 sm:w-auto"
+                disabled={isBeginning || cameraStatus !== "ready"}
+                data-testid="begin-assessment-btn"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-[#0052FF] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#003EE0] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 {isBeginning ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -1225,6 +1702,53 @@ export default function CandidateAssessmentRoom({
         </div>
       </header>
 
+      {/* Non-Dismissible Fullscreen Enforcement Prompt Bar */}
+      {!proctoring.isFullscreen && !isSubmitting && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          data-testid="fullscreen-exit-prompt-bar"
+          className="sticky top-16 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-red-500 bg-red-600 px-4 py-2.5 text-xs font-semibold text-white shadow-md dark:border-red-700 dark:bg-red-900"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <Maximize2 className="h-4 w-4 shrink-0" />
+            <span className="leading-snug">{t("fullscreenExitBarText")}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => requestBrowserFullscreenSync()}
+            data-testid="return-fullscreen-btn"
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[5px] bg-white px-3 text-xs font-bold text-red-700 shadow-sm transition-colors hover:bg-red-50"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            <span>{t("returnFullscreenBtn")}</span>
+          </button>
+        </div>
+      )}
+
+      {/* Prominent Camera Disconnected Warning Banner */}
+      {cameraDisconnected && !isSubmitting && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          data-testid="camera-disconnected-banner"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-red-400 bg-red-700 px-4 py-2.5 text-xs font-semibold text-white shadow-sm dark:border-red-800 dark:bg-red-950"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <VideoOff className="h-4 w-4 shrink-0" />
+            <span className="leading-snug">{t("cameraDisconnectedBanner")}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleEnableCamera()}
+            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[5px] bg-white/95 px-2.5 text-xs font-bold text-red-700 hover:bg-white"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            <span>{t("cameraReconnectBtn")}</span>
+          </button>
+        </div>
+      )}
+
       {/* High-Contrast Persistent Live Proctoring Alert Banner (Pinned Below Sticky Header) */}
       {(latestBannerAlert || proctoring.activeWarningKey) && (
         <div
@@ -1289,9 +1813,19 @@ export default function CandidateAssessmentRoom({
         </div>
       )}
 
-      {autoSubmitted && isSubmitting && (
-        <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-800 dark:border-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
-          {t("autoSubmittingBanner")}
+      {isSubmitting && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="uploading-assessment-banner"
+          className="flex items-center justify-center gap-2 border-b border-[#BBD2FF] bg-[#F0F5FF] px-4 py-2.5 text-center text-xs font-semibold text-[#0052FF] dark:border-[#2B436E] dark:bg-[#17253B] dark:text-[#8AB8FF]"
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+          <span>
+            {autoSubmitted
+              ? `${t("autoSubmittingBanner")} — ${t("uploadingAssessmentAndVideo")}`
+              : t("uploadingAssessmentAndVideo")}
+          </span>
         </div>
       )}
 
@@ -1867,6 +2401,15 @@ export default function CandidateAssessmentRoom({
           </div>
         </div>
       )}
+      {/* Floating Corner Live Camera Preview (Active in BOTH Reading & Answering) */}
+      <CandidateCameraOverlay
+        stream={cameraStream}
+        isRecording={isRecordingVideo}
+        isDisconnected={cameraDisconnected}
+        isActive={Boolean(activeSession) && !isSubmitting && !hasSubmittedRef.current}
+        onTrackDisconnected={handleCameraTrackDisconnected}
+        onTrackRestored={handleCameraTrackRestored}
+      />
       </div>
     </div>
   );

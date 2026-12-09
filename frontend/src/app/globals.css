@@ -62,6 +62,10 @@ html.dark ::-webkit-scrollbar-thumb {
   background: #333e50;
 }
 
+.print-only {
+  display: none;
+}
+
 /* High-contrast light-mode A4 PDF print formatting for Final Hiring Report */
 @media print {
   @page {
@@ -79,8 +83,13 @@ html.dark ::-webkit-scrollbar-thumb {
     print-color-adjust: exact !important;
   }
 
-  .no-print {
+  .no-print,
+  video {
     display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
   }
 
   .print-full-width {

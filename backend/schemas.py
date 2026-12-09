@@ -33,6 +33,8 @@ TelemetryEventType = Literal[
     "screenshot_attempt",
     "window_shrunk_splitscreen",
     "screen_share_attempt",
+    "fullscreen_exited",
+    "camera_disconnected",
     "sample_switched",
 ]
 
@@ -50,6 +52,8 @@ CANDIDATE_VISIBLE_EVENT_TYPES: frozenset[str] = frozenset(
         "screenshot_attempt",
         "window_shrunk_splitscreen",
         "screen_share_attempt",
+        "fullscreen_exited",
+        "camera_disconnected",
     }
 )
 
@@ -258,6 +262,8 @@ class PhaseEventCounts(BaseModel):
     screenshot_attempt_count: int = 0
     split_screen_count: int = 0
     screen_share_attempt_count: int = 0
+    fullscreen_exit_count: int = 0
+    camera_disconnect_count: int = 0
     samples_switched_count: int = 0
 
 
@@ -275,10 +281,21 @@ class IntegritySummary(BaseModel):
     screenshot_attempt_count: int = 0
     split_screen_count: int = 0
     screen_share_attempt_count: int = 0
+    fullscreen_exit_count: int = 0
+    camera_disconnect_count: int = 0
     samples_switched_count: int = 0
     reading_phase_events: PhaseEventCounts = Field(default_factory=PhaseEventCounts)
     answering_phase_events: PhaseEventCounts = Field(default_factory=PhaseEventCounts)
     events: list[IntegrityEvent] = Field(default_factory=list)
+
+
+class RecordingMetadata(BaseModel):
+    available: bool = False
+    filename: str = ""
+    mime_type: str = ""
+    size_bytes: int = 0
+    duration_sec: int = 0
+    uploaded_at: str = ""
 
 
 class CandidateTelemetry(BaseModel):
@@ -317,6 +334,7 @@ class SessionRecord(BaseModel):
     telemetry: Optional[CandidateTelemetry] = None
     integrity_events: list[IntegrityEvent] = Field(default_factory=list)
     integrity_summary: Optional[IntegritySummary] = None
+    recording: Optional[RecordingMetadata] = None
     evaluation_result: Optional[TaskEvaluationResponse] = None
     created_at: str
     updated_at: str
@@ -483,3 +501,7 @@ class CandidateSubmitRequest(BaseModel):
 
 class CandidateSubmitResponse(BaseModel):
     submitted: Literal[True] = True
+
+
+class CandidateRecordingUploadResponse(BaseModel):
+    uploaded: Literal[True] = True

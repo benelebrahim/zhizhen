@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import re
 from typing import Optional, Union
 import uuid
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Path, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import ValidationError
 
 from backend.config import CORS_ORIGINS, is_deepseek_configured
@@ -20,6 +23,7 @@ from backend.schemas import (
     CandidateActiveSessionResponse,
     CandidateCompletedSessionResponse,
     CandidateLobbySessionResponse,
+    CandidateRecordingUploadResponse,
     CandidateSubmitRequest,
     CandidateSubmitResponse,
     CandidateTelemetryAck,
@@ -34,6 +38,7 @@ from backend.schemas import (
     IntegrityTelemetryRequest,
     MicroTask,
     PublishSessionResponse,
+    RecordingMetadata,
     SessionRecord,
     SessionSummary,
     SupportedLang,
@@ -90,6 +95,12 @@ app.add_middleware(
 AUDIT_SESSIONS: dict[str, AuditResponse] = {}
 
 LOCKED_STATUSES = ("published", "reading", "answering", "in_progress", "completed")
+
+MAX_RECORDING_BYTES = 50 * 1024 * 1024  # 50 MB
+ALLOWED_RECORDING_MIMES: dict[str, str] = {
+    "video/webm": ".webm",
+    "video/mp4": ".mp4",
+}
 
 
 def _normalize_lang(raw_lang: Optional[str]) -> SupportedLang:
@@ -610,6 +621,7 @@ async def publish_session_work_samples(session_id: str) -> PublishSessionRespons
                 "structured_answer": None,
                 "integrity_events": [],
                 "integrity_summary": None,
+                "recording": None,
             }
         )
     )
@@ -1034,3 +1046,201 @@ async def submit_candidate_assessment(
     )
 
     return CandidateSubmitResponse(submitted=True)
+
+
+# ============================================================================
+# Candidate Camera Recording Upload & Recruiter-Only Playback Endpoints
+# ============================================================================
+
+
+def _normalize_video_mime(raw: Optional[str]) -> str:
+    if not raw:
+        return ""
+    return raw.split(";", 1)[0].strip().lower()
+
+
+def _safe_recording_stem(session_id: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "_", session_id.strip())
+    return cleaned or "recording"
+
+
+@app.post(
+    "/api/sessions/{session_id}/candidate/recording",
+    response_model=CandidateRecordingUploadResponse,
+)
+async def upload_candidate_recording(
+    session_id: str,
+    recording_file: UploadFile = File(...),
+    duration_sec: int = Form(default=0),
+    mime_type: Optional[str] = Form(default=None),
+    lang: str = Form(default="zh"),
+) -> CandidateRecordingUploadResponse:
+    """Save candidate webcam recording locally for recruiter-only playback."""
+    resolved_lang = _normalize_lang(lang)
+    session = _require_session(session_id, lang=resolved_lang)
+
+    if (
+        session.status == "completed"
+        and session.recording is not None
+        and session.recording.available
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                resolved_lang,
+                "本次测评录像已上传，无法重复提交。",
+                "A recording has already been uploaded for this completed assessment.",
+            ),
+        )
+
+    if session.status in ("audited", "curating_samples", "published"):
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                resolved_lang,
+                "测评尚未开始，无法上传录像。",
+                "Assessment has not started yet; recording upload rejected.",
+            ),
+        )
+
+    form_mime = _normalize_video_mime(mime_type)
+    file_mime = _normalize_video_mime(recording_file.content_type)
+
+    if form_mime and form_mime not in ALLOWED_RECORDING_MIMES:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                resolved_lang,
+                "不支持的录像格式，仅支持 video/webm 或 video/mp4 视频。",
+                "Unsupported video MIME type. Only video/webm and video/mp4 recordings are accepted.",
+            ),
+        )
+
+    if (
+        file_mime
+        and file_mime != "application/octet-stream"
+        and file_mime not in ALLOWED_RECORDING_MIMES
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                resolved_lang,
+                "不支持的录像格式，仅支持 video/webm 或 video/mp4 视频。",
+                "Unsupported video MIME type. Only video/webm and video/mp4 recordings are accepted.",
+            ),
+        )
+
+    resolved_mime = form_mime or (
+        file_mime if file_mime in ALLOWED_RECORDING_MIMES else ""
+    )
+    if resolved_mime not in ALLOWED_RECORDING_MIMES:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                resolved_lang,
+                "无法识别录像格式，仅支持 video/webm 或 video/mp4 视频。",
+                "Invalid video MIME type. Only video/webm and video/mp4 recordings are accepted.",
+            ),
+        )
+
+    ext = ALLOWED_RECORDING_MIMES[resolved_mime]
+    chunks: list[bytes] = []
+    total_bytes = 0
+    chunk_size = 1024 * 1024  # 1 MB
+
+    while True:
+        chunk = await recording_file.read(chunk_size)
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > MAX_RECORDING_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail=_err(
+                    resolved_lang,
+                    "录像文件大小超过 50 MB 上限，无法保存。",
+                    "Recording file exceeds the maximum allowed size of 50 MB.",
+                ),
+            )
+        chunks.append(chunk)
+
+    if total_bytes == 0:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                resolved_lang,
+                "录像文件为空，请检查摄像头权限后重试。",
+                "Recording file is empty.",
+            ),
+        )
+
+    recordings_dir = session_store.recordings_dir
+    recordings_dir.mkdir(parents=True, exist_ok=True)
+    safe_stem = _safe_recording_stem(session.session_id)
+    filename = f"{safe_stem}{ext}"
+    target_path = recordings_dir / filename
+    tmp_path = recordings_dir / f"{filename}.{uuid.uuid4().hex[:8]}.tmp"
+
+    with tmp_path.open("wb") as f:
+        for part in chunks:
+            f.write(part)
+    os.replace(tmp_path, target_path)
+
+    # Clean up any prior recording file if extension changed
+    if (
+        session.recording
+        and session.recording.filename
+        and session.recording.filename != filename
+    ):
+        old_path = recordings_dir / session.recording.filename
+        if old_path.exists() and old_path.is_file():
+            try:
+                old_path.unlink()
+            except OSError:
+                pass
+
+    metadata = RecordingMetadata(
+        available=True,
+        filename=filename,
+        mime_type=resolved_mime,
+        size_bytes=total_bytes,
+        duration_sec=max(0, int(duration_sec)),
+        uploaded_at=utc_now_iso(),
+    )
+    session_store.save_session(session.model_copy(update={"recording": metadata}))
+    return CandidateRecordingUploadResponse(uploaded=True)
+
+
+@app.get("/api/sessions/{session_id}/recruiter/recording")
+async def get_recruiter_recording(session_id: str) -> FileResponse:
+    """Recruiter-only endpoint streaming the candidate's saved webcam recording with Range support."""
+    session = _require_session(session_id)
+    rec = session.recording
+    if rec is None or not rec.available or not rec.filename:
+        raise HTTPException(
+            status_code=404,
+            detail=_err(
+                session.lang,
+                "该候选人暂无已归档的摄像头录像。",
+                "No camera recording is available for this session.",
+            ),
+        )
+
+    recordings_dir = session_store.recordings_dir.resolve()
+    file_path = (recordings_dir / rec.filename).resolve()
+    if recordings_dir not in file_path.parents or not file_path.exists() or not file_path.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail=_err(
+                session.lang,
+                "录像文件不存在或已被移除。",
+                "Recording file not found on disk.",
+            ),
+        )
+
+    return FileResponse(
+        path=str(file_path),
+        media_type=rec.mime_type or "video/webm",
+        filename=rec.filename,
+        content_disposition_type="inline",
+    )
