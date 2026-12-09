@@ -504,7 +504,6 @@ export default function FinalHiringReportTab({
           >
             {t(integRiskMeta.labelKey)}
           </span>
-        </div>
 
         {/* 7-Card Integrity KPI Strip */}
         <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
