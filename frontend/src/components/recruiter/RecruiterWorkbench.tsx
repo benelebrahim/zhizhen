@@ -6,12 +6,16 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
+  ClipboardCheck,
+  FileSearch,
   FileText,
+  Layers,
   Loader2,
   Plus,
+  ShieldCheck,
+  Users,
 } from "lucide-react";
 import PortalHeader from "@/components/PortalHeader";
-import ZhiZhenLogo from "@/components/ZhiZhenLogo";
 import NewCandidateDrawer from "@/components/recruiter/NewCandidateDrawer";
 import EvidenceAuditTab from "@/components/recruiter/EvidenceAuditTab";
 import WorkSampleStudioTab from "@/components/recruiter/WorkSampleStudioTab";
@@ -50,19 +54,19 @@ const STATUS_PILL_META: Record<
   },
   published: {
     key: "statusPublished",
-    cls: "border-[#BBD2FF] bg-[#F0F5FF] text-[#0052FF] dark:border-[#2B436E] dark:bg-[#17253B] dark:text-[#8AB8FF]",
+    cls: "border-[#CCD8FF] bg-[#EFF3FF] text-[#426EFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#426EFF]",
   },
   reading: {
     key: "statusReading",
-    cls: "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200",
+    cls: "border-[#CCD8FF] bg-[#EFF3FF] text-[#426EFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#426EFF]",
   },
   answering: {
     key: "statusAnswering",
-    cls: "border-indigo-300 bg-indigo-50 text-indigo-800 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200",
+    cls: "border-[#CCD8FF] bg-[#EFF3FF] text-[#426EFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#426EFF]",
   },
   in_progress: {
     key: "statusInProgress",
-    cls: "border-blue-300 bg-blue-100 text-blue-800 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-200",
+    cls: "border-[#CCD8FF] bg-[#EFF3FF] text-[#426EFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#426EFF]",
   },
   completed: {
     key: "statusCompleted",
@@ -105,11 +109,7 @@ export default function RecruiterWorkbench({
   const [activeTab, setActiveTab] = useState<RecruiterTab>("audit");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sessionSearch, setSessionSearch] = useState("");
-  const visibleSessions = sessions.filter((item) =>
-    `${item.candidate_name} ${item.target_role} ${item.session_id}`
-      .toLocaleLowerCase()
-      .includes(sessionSearch.trim().toLocaleLowerCase())
-  );
+  const visibleSessions = sessions.filter(item => `${item.candidate_name} ${item.target_role} ${item.session_id}`.toLocaleLowerCase().includes(sessionSearch.trim().toLocaleLowerCase()));
 
   useEffect(() => {
     let mounted = true;
@@ -223,222 +223,63 @@ export default function RecruiterWorkbench({
     router.push(`/recruiter/${created.session_id}`);
   };
 
-  return (
-    <div className="flex min-h-screen flex-col bg-[#F6F8FB] dark:bg-[#0B0F17]">
-      <PortalHeader
-        portal="recruiter"
-        health={health}
-        healthError={healthError}
-        onSearch={setSessionSearch}
-      />
 
-      <div className="flex flex-1 flex-col lg:flex-row">
-        {/* Left Sidebar (288px fixed on desktop, hidden in print) */}
-        <aside className="no-print flex w-full shrink-0 flex-col border-b border-slate-200/90 bg-white lg:w-[288px] lg:border-b-0 lg:border-r dark:border-[#263145] dark:bg-[#131924]">
-          <div className="p-4">
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#0050FD] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#003EE0]"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{t("newCandidateAuditBtn").replace(/^\+\s*/, "")}</span>
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between border-y border-slate-200/80 bg-slate-50/80 px-4 py-2.5 text-[12.5px] font-medium text-slate-500 dark:border-[#263145] dark:bg-[#192130] dark:text-slate-400">
-            <span>{t("sidebarListHeader")}</span>
-            <span className="tabular-nums">
-              {t("sidebarCount", { count: visibleSessions.length })}
-            </span>
-          </div>
-
-          <div className="max-h-64 flex-1 overflow-y-auto lg:max-h-[calc(100vh-154px)]">
-            {isLoadingList ? (
-              <div className="flex items-center justify-center py-12 text-sm text-slate-400">
-                <Loader2 className="h-4 w-4 animate-spin" />
+  return <div className="zp-app flex min-h-screen flex-col">
+    <PortalHeader portal="recruiter" health={health} healthError={healthError} onSearch={activeSessionId ? undefined : setSessionSearch}/>
+    <main className="zp-workbench print-full-width">
+      <div className="zp-list-toolbar no-print">
+        <div><h1>{t("sidebarListHeader")} <span>{t("sidebarCount",{count:sessions.length})}</span></h1></div>
+        <div className="zp-toolbar-actions">
+          <span className="zp-service-pill" title={t(healthError?"apiOfflineHint":health?.deepseek_configured?"apiConnectedHint":"apiMissingKeyHint")}>
+            {t(healthError?"apiOffline":health?.deepseek_configured?"apiConnected":"apiMissingKey")}
+          </span>
+          <button type="button" onClick={()=>setDrawerOpen(true)} className="zp-primary">{t("newCandidateAuditBtn")}</button>
+        </div>
+      </div>
+      {!activeSessionId ? <section className="zp-session-list">
+        {sessionSearch.trim() && !isLoadingList ? <p className="zp-search-count">{t("searchResultsCount", {count: visibleSessions.length})}</p> : null}
+        {isLoadingList ? <div className="zp-list-empty"><Loader2 className="animate-spin" aria-label={t("loadingSessions")}/></div>
+        : visibleSessions.length===0 ? <p className="zp-list-empty">{t(sessionSearch.trim() ? "noSearchResults" : "emptyListText")}</p>
+        : <ul>{visibleSessions.map(item=>{
+          const pill=STATUS_PILL_META[item.status]||STATUS_PILL_META.audited;
+          return <li key={item.session_id}>
+            <Link href={`/recruiter/${item.session_id}`} className="zp-session-row">
+              <div className="zp-session-identity">
+                <div className="zp-session-title"><strong><bdi>{item.candidate_name}</bdi></strong><span><bdi>{item.target_role}</bdi></span>
+                  {item.integrity_risk==="high_risk"&&<AlertTriangle aria-label={t("integrityRiskHigh")}/>}</div>
+                <p className="zp-session-meta"><span>{t("sessionIdLabel")}: <bdi>{item.session_id.slice(0,8).toUpperCase()}</bdi></span>
+                  <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(locale,{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}</time></p>
               </div>
-            ) : sessions.length === 0 ? (
-              <div className="px-5 py-10 text-center text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400">
-                {t("sidebarEmptyHint")}
+              <div className="zp-session-state"><span className={`zp-status ${pill.cls}`}>{t(pill.key)}</span>
+                <div><span>{t("authenticityShort",{score:item.authenticity_score})}</span>
+                {item.combined_trust_score!=null&&<span>{t("trustScoreShort",{score:item.combined_trust_score})}</span>}</div>
               </div>
-            ) : visibleSessions.length === 0 ? (
-              <div className="px-5 py-10 text-center text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400">
-                {t("noSearchResults")}
-              </div>
-            ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-[#263145]/70">
-                {visibleSessions.map((item) => {
-                  const isCurrent = item.session_id === activeSessionId;
-                  const pill = STATUS_PILL_META[item.status] || STATUS_PILL_META.audited;
-                  return (
-                    <li key={item.session_id}>
-                      <Link
-                        href={`/recruiter/${item.session_id}`}
-                        className={`block px-4 py-3.5 transition-colors ${
-                          isCurrent
-                            ? "border-l-[3px] border-l-[#0050FD] bg-[#EFF4FF]/80 dark:bg-[#16243D]"
-                            : "hover:bg-slate-50 dark:hover:bg-[#192130]"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="flex min-w-0 items-center gap-1.5 truncate text-[15px] font-semibold text-slate-900 dark:text-slate-100">
-                            <bdi className="truncate">{item.candidate_name}</bdi>
-                            {item.integrity_risk === "high_risk" && (
-                              <AlertTriangle
-                                className="h-3.5 w-3.5 shrink-0 text-red-600 dark:text-red-400"
-                                aria-label={t("integrityRiskHigh")}
-                              />
-                            )}
-                          </span>
-                          <span
-                            className={`shrink-0 rounded-md border px-2 py-0.5 text-[11.5px] font-medium ${pill.cls}`}
-                          >
-                            {t(pill.key)}
-                          </span>
-                        </div>
-                        <p className="mt-1 truncate text-[13.5px] text-slate-600 dark:text-slate-400">
-                          <bdi>{item.target_role}</bdi>
-                        </p>
-                        <div className="mt-1.5 flex items-center justify-between text-[12.5px] text-slate-400 dark:text-slate-500">
-                          <span>
-                            {item.combined_trust_score != null
-                              ? t("trustScoreShort", {
-                                  score: item.combined_trust_score,
-                                })
-                              : t("authenticityShort", {
-                                  score: item.authenticity_score,
-                                })}
-                          </span>
-                          <span className="tabular-nums">
-                            {new Date(item.updated_at).toLocaleDateString(
-                              locale,
-                              { month: "2-digit", day: "2-digit" }
-                            )}
-                          </span>
-                        </div>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        </aside>
-
-        {/* Main Recruiter Workspace */}
-        <main className="print-full-width min-w-0 flex-1 p-5 lg:p-8">
-          {!activeSessionId ? (
-            sessions.length === 0 && !isLoadingList ? (
-              /* Clean Empty Startup Onboarding Card with Official ZhiZhen Logo */
-              <div className="mx-auto mt-6 max-w-3xl rounded-xl border border-slate-200/90 bg-white p-8 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-10 dark:border-[#263145] dark:bg-[#131924]">
-                <div className="flex flex-col items-start">
-                  <ZhiZhenLogo variant="stacked" size="md" />
-
-                  <h1 className="mt-6 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-                    {t("emptyWelcomeTitle")}
-                  </h1>
-                  <p className="mt-2.5 max-w-2xl text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
-                    {t("emptyWelcomeDesc")}
-                  </p>
-                </div>
-
-                <div className="mt-8 grid grid-cols-1 gap-5 border-t border-slate-100 pt-7 sm:grid-cols-3 dark:border-[#263145]">
-                  <div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                        1
-                      </span>
-                      <h2 className="text-[14.5px] font-semibold text-slate-900 dark:text-slate-100">
-                        {t("emptyStep1Title")}
-                      </h2>
-                    </div>
-                    <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-400">
-                      {t("emptyStep1Desc")}
-                    </p>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                        2
-                      </span>
-                      <h2 className="text-[14.5px] font-semibold text-slate-900 dark:text-slate-100">
-                        {t("emptyStep2Title")}
-                      </h2>
-                    </div>
-                    <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-400">
-                      {t("emptyStep2Desc")}
-                    </p>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                        3
-                      </span>
-                      <h2 className="text-[14.5px] font-semibold text-slate-900 dark:text-slate-100">
-                        {t("emptyStep3Title")}
-                      </h2>
-                    </div>
-                    <p className="mt-2 text-[13.5px] leading-relaxed text-slate-600 dark:text-slate-400">
-                      {t("emptyStep3Desc")}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-8">
-                  <button
-                    type="button"
-                    onClick={() => setDrawerOpen(true)}
-                    className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#0050FD] px-6 text-[14.5px] font-medium text-white shadow-sm transition-colors hover:bg-[#003EE0]"
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>{t("newCandidateAuditBtn").replace(/^\+\s*/, "")}</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="mx-auto mt-12 max-w-lg rounded-xl border border-slate-200/90 bg-white p-9 text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-[#263145] dark:bg-[#131924]">
-                <FileText className="mx-auto h-7 w-7 text-slate-400" />
-                <h2 className="mt-3.5 text-lg font-semibold text-slate-900 dark:text-slate-100">
-                  {t("selectSessionPromptTitle")}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                  {t("selectSessionPromptDesc")}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(true)}
-                  className="mt-6 inline-flex h-10 items-center rounded-lg bg-[#0050FD] px-5 text-sm font-medium text-white hover:bg-[#003EE0]"
-                >
-                  {t("newCandidateAuditBtn")}
-                </button>
-              </div>
-            )
-          ) : isLoadingSession ? (
+            </Link>
+          </li>;
+        })}</ul>}
+      </section> : (isLoadingSession ? (
             <div className="flex min-h-[320px] items-center justify-center">
-              <Loader2 className="h-6 w-6 animate-spin text-[#0050FD]" />
+              <Loader2 className="h-6 w-6 animate-spin text-[#426EFF]" />
             </div>
           ) : sessionError || !activeSession ? (
-            <div className="mx-auto mt-8 max-w-lg rounded-xl border border-red-200 bg-white p-6 dark:border-red-900/60 dark:bg-[#131924]">
+            <div className="mx-auto mt-8 max-w-lg rounded-lg border border-red-200 bg-white p-6 dark:border-red-900/60 dark:bg-[#1A2027]">
               <div className="flex items-start gap-2.5 text-sm text-red-700 dark:text-red-300">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>{localizeError(sessionError || "", t)}</span>
               </div>
             </div>
           ) : (
-            <div className="mx-auto max-w-[1360px] space-y-5">
+            <div className="mx-auto max-w-[1380px] space-y-4">
               {/* Active Candidate Top Bar & 3-Tab Switcher (Hidden in Print) */}
-              <div className="no-print rounded-xl border border-slate-200/90 bg-white px-6 pt-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
-                <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
+              <div className="no-print rounded-lg border border-[#E5E7EB] bg-white px-5 pt-4 dark:border-[#2A333E] dark:bg-[#1A2027]">
+                <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5">
                   <div>
-                    <div className="flex flex-wrap items-center gap-3">
-                      <h1 className="text-[22px] font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h1 className="text-lg font-bold text-[#1F2937] dark:text-[#F3F4F6]">
                         <bdi>{activeSession.candidate_name}</bdi>
                       </h1>
                       <span
-                        className={`rounded-md border px-2.5 py-0.5 text-xs font-medium ${
+                        className={`rounded border px-2 py-0.5 text-xs font-semibold ${
                           (
                             STATUS_PILL_META[activeSession.status] ||
                             STATUS_PILL_META.audited
@@ -453,21 +294,20 @@ export default function RecruiterWorkbench({
                         )}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+                    <p className="mt-1 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
                       {t("targetRoleLabel")}:{" "}
-                      <span className="font-medium text-slate-800 dark:text-slate-200">
+                      <span className="font-medium text-[#1F2937] dark:text-[#F3F4F6]">
                         <bdi>{activeSession.target_role}</bdi>
                       </span>{" "}
-                      <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
-                      {t("sessionIdLabel")}:{" "}
-                      <span className="font-mono text-[13px]">
+                      · {t("sessionIdLabel")}:{" "}
+                      <span className="font-mono">
                         {activeSession.session_id.slice(0, 8).toUpperCase()}
                       </span>
                     </p>
                   </div>
 
-                  <div className="text-[13px] text-slate-400 dark:text-slate-500">
-                    {t("createdTimeLabel")}{" "}
+                  <div className="text-xs text-[#9CA3AF]">
+                    {t("createdTimeLabel")}:{" "}
                     {new Date(activeSession.created_at).toLocaleString(locale, {
                       year: "numeric",
                       month: "2-digit",
@@ -480,9 +320,8 @@ export default function RecruiterWorkbench({
 
                 {/* 3 Step-Guided Tabs */}
                 <div
-                  role="tablist"
-                  aria-label={t("sessionStepsLabel")}
-                  className="flex flex-wrap gap-2 border-t border-slate-100 pt-1 dark:border-[#263145]"
+                  role="tablist" aria-label={t("sessionStepsLabel")}
+                  className="flex flex-wrap gap-1 border-t border-[#E5E7EB] pt-1 dark:border-[#2A333E]"
                 >
                   {(
                     [
@@ -499,17 +338,17 @@ export default function RecruiterWorkbench({
                         role="tab"
                         aria-selected={isCurrent}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`inline-flex h-11 items-center gap-2 border-b-2 px-3.5 text-sm font-medium transition-colors ${
+                        className={`inline-flex h-10 items-center gap-2 border-b-2 px-4 text-xs font-semibold transition-colors ${
                           isCurrent
-                            ? "border-[#0050FD] text-[#0050FD] dark:border-[#3B82F6] dark:text-[#60A5FA]"
-                            : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                            ? "border-[#426EFF] bg-[#EFF3FF]/70 text-[#426EFF] dark:border-[#426EFF] dark:bg-[#1A2027]/50 dark:text-[#426EFF]"
+                            : "border-transparent text-[#6B7280] hover:text-[#1F2937] dark:text-[#9AA5B1] dark:hover:text-[#F3F4F6]"
                         }`}
                       >
                         <span
-                          className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold ${
+                          className={`flex h-4 w-4 items-center justify-center rounded-full text-xs ${
                             isCurrent
-                              ? "bg-[#0050FD] text-white"
-                              : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                              ? "bg-[#426EFF] text-white"
+                              : "bg-[#F4F6F9] text-[#6B7280] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
                           }`}
                         >
                           {tab.step}
@@ -544,15 +383,9 @@ export default function RecruiterWorkbench({
                 />
               )}
             </div>
-          )}
-        </main>
-      </div>
-
-      <NewCandidateDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        onSessionCreated={handleSessionCreated}
-      />
-    </div>
-  );
+          ))}
+    </main>
+    <NewCandidateDrawer open={drawerOpen} onClose={()=>setDrawerOpen(false)} onSessionCreated={handleSessionCreated}/>
+  </div>;
 }
+
