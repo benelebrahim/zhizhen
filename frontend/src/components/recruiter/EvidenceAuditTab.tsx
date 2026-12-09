@@ -220,23 +220,20 @@ export default function EvidenceAuditTab({
       : "bg-red-600";
 
   return (
-    <div className="space-y-4">
-      {/* Compact 4-Card Summary Row */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="flex items-center justify-between text-xs text-[#666666] dark:text-[#9BA6B8]">
+    <div className="space-y-5">
+      {/* Clean 4-Card Summary Row */}
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+          <div className="flex items-center justify-between text-[13.5px] font-medium text-slate-500 dark:text-slate-400">
             <span>{t("authenticityScoreLabel")}</span>
-            <span className="font-mono text-[11px] text-[#8C95A6]">
-              {t("overallRiskScoreLabel")}: {session.overall_risk_score}
-            </span>
           </div>
-          <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
+          <div className="mt-2 flex items-baseline gap-1.5">
+            <span className="text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
               {audit.authenticity_score}
             </span>
-            <span className="text-xs text-[#8C95A6]">{t("outOf100")}</span>
+            <span className="text-sm text-slate-400">{t("outOf100")}</span>
           </div>
-          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F4F6F9] dark:bg-[#2A3342]">
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
             <div
               className={`h-full rounded-full ${authScoreBarCls}`}
               style={{ width: `${audit.authenticity_score}%` }}
@@ -244,64 +241,64 @@ export default function EvidenceAuditTab({
           </div>
         </div>
 
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 dark:border-[#2A3342] dark:bg-[#161B22]">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-red-700 dark:text-red-400">
+            <span className="text-[13.5px] font-medium text-red-700 dark:text-red-400">
               {t("highRiskLabel")}
             </span>
-            <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
+            <AlertTriangle className="h-4 w-4 text-red-500" />
           </div>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
+          <p className="mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
             {counts.high_risk}
           </p>
-          <p className="mt-1 line-clamp-1 text-[11px] text-[#8C95A6]">
+          <p className="mt-2 line-clamp-1 text-[13px] text-slate-500 dark:text-slate-400">
             {t("highRiskDesc")}
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 dark:border-[#2A3342] dark:bg-[#161B22]">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+            <span className="text-[13.5px] font-medium text-amber-700 dark:text-amber-400">
               {t("needsProbingLabel")}
             </span>
-            <HelpCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <HelpCircle className="h-4 w-4 text-amber-500" />
           </div>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
+          <p className="mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
             {counts.needs_probing}
           </p>
-          <p className="mt-1 line-clamp-1 text-[11px] text-[#8C95A6]">
+          <p className="mt-2 line-clamp-1 text-[13px] text-slate-500 dark:text-slate-400">
             {t("needsProbingDesc")}
           </p>
         </div>
 
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 dark:border-[#2A3342] dark:bg-[#161B22]">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+            <span className="text-[13.5px] font-medium text-emerald-700 dark:text-emerald-400">
               {t("verifiedLabel")}
             </span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
           </div>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
+          <p className="mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
             {counts.verified}
           </p>
-          <p className="mt-1 line-clamp-1 text-[11px] text-[#8C95A6]">
+          <p className="mt-2 line-clamp-1 text-[13px] text-slate-500 dark:text-slate-400">
             {t("verifiedDesc")}
           </p>
         </div>
       </div>
 
-      {/* Executive Audit Summary Bar */}
-      <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white p-4 sm:flex-row sm:items-center dark:border-[#2A3342] dark:bg-[#161B22]">
+      {/* Review Summary Bar */}
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:flex-row sm:items-center dark:border-[#263145] dark:bg-[#131924]">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <FileSearch className="h-4 w-4 text-[#0052FF] dark:text-[#7EB0FF]" />
-            <h3 className="text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
+            <FileSearch className="h-4 w-4 text-[#0050FD] dark:text-[#60A5FA]" />
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               {t("execSummaryTitle")}
             </h3>
           </div>
           <p
             dir="auto"
-            className="mt-1.5 text-sm leading-relaxed text-[#666666] dark:text-[#9BA6B8]"
+            className="mt-1.5 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300"
           >
             {audit.executive_summary}
           </p>
@@ -310,27 +307,27 @@ export default function EvidenceAuditTab({
         <button
           type="button"
           onClick={onGoToStudio}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[6px] bg-[#0052FF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#003EE0]"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#0050FD] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#003EE0]"
         >
           <span>{t("nextToStudioBtn")}</span>
-          <ArrowRight className="h-3.5 w-3.5" />
+          <ArrowRight className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Dense Split-Pane Layout: Left Original Resume | Right Claim Cards */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      {/* Split-Pane Layout: Left Original Resume | Right Claim Cards */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left Pane: Original Resume with Inline Clickable Highlights */}
-        <section className="flex flex-col rounded-lg border border-[#E5E7EB] bg-white xl:col-span-5 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3 dark:border-[#2A3342]">
+        <section className="flex flex-col rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:col-span-5 dark:border-[#263145] dark:bg-[#131924]">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4 dark:border-[#263145]">
             <div>
-              <h3 className="text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
+              <h3 className="text-[15.5px] font-semibold text-slate-900 dark:text-slate-100">
                 {t("resumeSourcePaneTitle")}
               </h3>
-              <p className="text-xs text-[#8C95A6]">
+              <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                 {t("resumeSourcePaneHint")}
               </p>
             </div>
-            <span className="rounded bg-[#F4F6F9] px-2 py-0.5 text-[11px] font-medium text-[#666666] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
+            <span className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
               {t("exactMatchStats", {
                 matched: matchedClaimIds.size,
                 total: audit.claims.length,
@@ -340,7 +337,7 @@ export default function EvidenceAuditTab({
 
           <div
             dir="auto"
-            className="max-h-[680px] flex-1 overflow-y-auto whitespace-pre-wrap break-words p-4 text-[13.5px] leading-7 text-[#222222] dark:text-[#E2E8F0]"
+            className="max-h-[720px] flex-1 overflow-y-auto whitespace-pre-wrap break-words p-5 text-[15px] leading-[1.8] text-slate-800 dark:text-slate-200"
           >
             {segments.map((seg, idx) => {
               if (!seg.claim) {
@@ -376,9 +373,9 @@ export default function EvidenceAuditTab({
         </section>
 
         {/* Right Pane: Structured Claim Verification Cards */}
-        <section className="flex flex-col rounded-lg border border-[#E5E7EB] bg-white xl:col-span-7 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3 dark:border-[#2A3342]">
-            <h3 className="text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
+        <section className="flex flex-col rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] xl:col-span-7 dark:border-[#263145] dark:bg-[#131924]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4 dark:border-[#263145]">
+            <h3 className="text-[15.5px] font-semibold text-slate-900 dark:text-slate-100">
               {t("claimsPaneTitle", { count: audit.claims.length })}
             </h3>
 
@@ -399,14 +396,14 @@ export default function EvidenceAuditTab({
                     type="button"
                     aria-pressed={active}
                     onClick={() => setFilter(key)}
-                    className={`inline-flex h-7 items-center gap-1 rounded-[5px] border px-2.5 text-xs font-medium transition-colors ${
+                    className={`inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[13px] font-medium transition-colors ${
                       active
-                        ? "border-[#0052FF] bg-[#F0F5FF] text-[#0052FF] dark:border-[#3B82F6] dark:bg-[#17253B] dark:text-[#8AB8FF]"
-                        : "border-[#E5E7EB] bg-[#F8F9FB] text-[#666666] hover:text-[#222222] dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#9BA6B8]"
+                        ? "border-[#0050FD] bg-[#EFF4FF] text-[#0050FD] dark:border-[#3B82F6] dark:bg-[#16243D] dark:text-[#60A5FA]"
+                        : "border-slate-200 bg-slate-50 text-slate-600 hover:text-slate-900 dark:border-[#263145] dark:bg-[#192130] dark:text-slate-400"
                     }`}
                   >
                     <span>{label}</span>
-                    <span className="font-mono text-[11px] opacity-80">
+                    <span className="tabular-nums opacity-75">
                       {count}
                     </span>
                   </button>
@@ -415,7 +412,7 @@ export default function EvidenceAuditTab({
             </div>
           </div>
 
-          <div className="max-h-[680px] divide-y divide-[#E5E7EB] overflow-y-auto dark:divide-[#2A3342]">
+          <div className="max-h-[720px] divide-y divide-slate-100 overflow-y-auto dark:divide-[#263145]">
             {filteredClaims.map((claim) => {
               const isSelected = claim.id === selectedClaimId;
               const style = STATUS_STYLE[claim.status];
@@ -423,60 +420,55 @@ export default function EvidenceAuditTab({
                 <article
                   key={claim.id}
                   onClick={() => setSelectedClaimId(claim.id)}
-                  className={`cursor-pointer p-4 transition-colors ${
+                  className={`cursor-pointer p-5 transition-colors ${
                     isSelected
-                      ? "border-l-[3px] border-l-[#0052FF] bg-[#F0F5FF]/50 dark:bg-[#17253B]/40"
-                      : "hover:bg-[#F8F9FB] dark:hover:bg-[#1C222D]/60"
+                      ? "border-l-[3px] border-l-[#0050FD] bg-[#EFF4FF]/40 dark:bg-[#16243D]/35"
+                      : "hover:bg-slate-50/80 dark:hover:bg-[#192130]/60"
                   }`}
                 >
                   {/* Top Badge Strip */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold ${style.badgeCls}`}
-                      >
-                        {t(style.labelKey)}
-                      </span>
-                      <span className="inline-flex items-center rounded border border-[#E5E7EB] bg-[#F4F6F9] px-2 py-0.5 text-[11px] font-medium text-[#666666] dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
-                        {t(CATEGORY_KEYS[claim.category])}
-                      </span>
-                      {!matchedClaimIds.has(claim.id) && (
-                        <span className="inline-flex items-center rounded border border-dashed border-[#D1D5DB] px-1.5 py-0.5 text-[11px] text-[#8C95A6]">
-                          {t("approxMatchTag")}
-                        </span>
-                      )}
-                    </div>
-                    <span className="font-mono text-[11px] text-[#8C95A6]">
-                      {claim.id}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${style.badgeCls}`}
+                    >
+                      {t(style.labelKey)}
                     </span>
+                    <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                      {t(CATEGORY_KEYS[claim.category])}
+                    </span>
+                    {!matchedClaimIds.has(claim.id) && (
+                      <span className="inline-flex items-center rounded-md border border-dashed border-slate-300 px-2 py-0.5 text-xs text-slate-500">
+                        {t("approxMatchTag")}
+                      </span>
+                    )}
                   </div>
 
                   {/* Claim Summary */}
                   <h4
                     dir="auto"
-                    className="mt-2 text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]"
+                    className="mt-2.5 text-[16px] font-semibold leading-snug text-slate-900 dark:text-slate-100"
                   >
                     {claim.claim_summary}
                   </h4>
 
                   {/* Verbatim Quote */}
-                  <div className="mt-2.5 rounded-[6px] border-l-2 border-[#0052FF] bg-[#F8F9FB] px-3 py-2 text-xs text-[#666666] dark:bg-[#0D1117] dark:text-[#9BA6B8]">
-                    <span className="block text-[11px] font-medium text-[#8C95A6]">
+                  <div className="mt-3 rounded-lg border-l-2 border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-600 dark:border-slate-600 dark:bg-[#0B0F17] dark:text-slate-300">
+                    <span className="block text-xs font-medium text-slate-400">
                       {t("verbatimQuoteLabel")}
                     </span>
-                    <p dir="auto" className="mt-0.5">
+                    <p dir="auto" className="mt-1 leading-relaxed">
                       “{claim.verbatim_quote}”
                     </p>
                   </div>
 
-                  {/* Engineering Reasoning */}
-                  <div className="mt-2.5">
-                    <span className="text-[11px] font-semibold text-[#666666] dark:text-[#9BA6B8]">
+                  {/* Verification Analysis */}
+                  <div className="mt-3">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       {t("engineeringReasoningLabel")}
                     </span>
                     <p
                       dir="auto"
-                      className="mt-0.5 text-xs leading-relaxed text-[#222222] dark:text-[#D1D9E6]"
+                      className="mt-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200"
                     >
                       {claim.reasoning}
                     </p>
@@ -485,15 +477,15 @@ export default function EvidenceAuditTab({
                   {/* Copyable Interview Question */}
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-[#E5E7EB] bg-white px-3 py-2.5 dark:border-[#2A3342] dark:bg-[#0D1117]"
+                    className="mt-3.5 flex items-start justify-between gap-3 rounded-lg border border-slate-200/90 bg-white px-4 py-3 dark:border-[#263145] dark:bg-[#0B0F17]"
                   >
                     <div className="min-w-0">
-                      <span className="text-[11px] font-semibold text-[#0052FF] dark:text-[#7EB0FF]">
+                      <span className="text-xs font-semibold text-[#0050FD] dark:text-[#60A5FA]">
                         {t("interviewFollowUpLabel")}
                       </span>
                       <p
                         dir="auto"
-                        className="mt-0.5 text-xs leading-relaxed text-[#222222] dark:text-[#E2E8F0]"
+                        className="mt-1 text-sm leading-relaxed text-slate-800 dark:text-slate-200"
                       >
                         {claim.interview_question}
                       </p>
@@ -503,16 +495,16 @@ export default function EvidenceAuditTab({
                       onClick={() =>
                         void handleCopy(claim.id, claim.interview_question)
                       }
-                      className="inline-flex h-7 shrink-0 items-center gap-1 rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2.5 text-[11px] font-medium text-[#666666] hover:bg-[#F0F5FF] hover:text-[#0052FF] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#9BA6B8]"
+                      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-300"
                     >
                       {copiedId === claim.id ? (
                         <>
-                          <Check className="h-3 w-3 text-emerald-600" />
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
                           <span>{t("copiedBtn")}</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="h-3 w-3" />
+                          <Copy className="h-3.5 w-3.5" />
                           <span>{t("copyBtn")}</span>
                         </>
                       )}

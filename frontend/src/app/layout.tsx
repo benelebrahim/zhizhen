@@ -4,9 +4,17 @@ import { LanguageProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "智联招聘 · 职真 (ZhiZhen) — 企业人才核验与实战微测评平台",
+  title: "职真 ZhiZhen — 招聘真实性核验与岗位实战测评",
   description:
-    "Zhaopin Enterprise Recruitment Verification & 5-Minute Practical Role Assessment Platform",
+    "ZhiZhen — Resume Verification & Practical Role Assessment Platform",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/zhizhen-mark.png", type: "image/png", sizes: "256x256" },
+    ],
+    shortcut: ["/favicon.ico"],
+    apple: [{ url: "/zhizhen-mark.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
@@ -16,7 +24,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN" dir="ltr" suppressHydrationWarning>
-      <body className="min-h-screen bg-[#F4F6F9] font-sans text-[#222222] antialiased transition-colors duration-150 dark:bg-[#0D1117] dark:text-[#F0F4F8]">
+      <body className="min-h-screen bg-[#F6F8FB] font-sans text-[15px] text-[#1E293B] antialiased transition-colors duration-150 dark:bg-[#0B0F17] dark:text-[#F1F5F9]">
         <ThemeProvider>
           <LanguageProvider>{children}</LanguageProvider>
         </ThemeProvider>

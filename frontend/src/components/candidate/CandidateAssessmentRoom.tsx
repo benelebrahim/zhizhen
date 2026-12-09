@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import CandidateCameraOverlay from "@/components/CandidateCameraOverlay";
 import PortalHeader from "@/components/PortalHeader";
+import ZhiZhenLogo from "@/components/ZhiZhenLogo";
 import { useProctoringMonitor } from "@/hooks/useProctoringMonitor";
 import { localizeError, useLanguage, type Translator } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/messages";
@@ -1085,29 +1086,31 @@ export default function CandidateAssessmentRoom({
     return (
       <div className="candidate-assessment-shell">
         <PrintBlockedAssessmentNotice />
-        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0D1117]">
+        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F6F8FB] dark:bg-[#0B0F17]">
           <PortalHeader
             portal="candidate"
             candidateRoleTitle={session.target_role}
           />
-          <main className="flex flex-1 items-center justify-center p-4">
-            <div className="w-full max-w-lg rounded-lg border border-[#E5E7EB] bg-white p-8 text-center dark:border-[#2A3342] dark:bg-[#161B22]">
+          <main className="flex flex-1 items-center justify-center p-5">
+            <div className="w-full max-w-lg rounded-xl border border-slate-200/90 bg-white p-9 text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-[#263145] dark:bg-[#131924]">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
 
               {session.target_role && (
-                <p className="mt-3 text-xs font-medium text-[#0052FF] dark:text-[#8AB8FF]">
+                <p className="mt-4 text-[13.5px] font-medium text-slate-500 dark:text-slate-400">
                   {t("roleHeaderPrefix")}
-                  <bdi>{session.target_role}</bdi>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    <bdi>{session.target_role}</bdi>
+                  </span>
                 </p>
               )}
 
-              <h1 className="mt-1.5 text-lg font-bold text-[#222222] dark:text-[#F0F4F8]">
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
                 {t("receiptTitle")}
               </h1>
 
-              <p className="mt-3 text-sm leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
+              <p className="mt-3 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
                 {t("receiptBody")}
               </p>
             </div>
@@ -1126,225 +1129,202 @@ export default function CandidateAssessmentRoom({
       Math.min(3, session.total_samples || 3)
     );
     const lobbySwitches = Math.max(0, lobbyTotalSamples - 1);
+    const rulesList = [
+      {
+        title:
+          lobbyTotalSamples === 1
+            ? t("lobbyRule1SingleTitle")
+            : t("lobbyRule1Title", {
+                total: lobbyTotalSamples,
+                switches: lobbySwitches,
+              }),
+        desc:
+          lobbyTotalSamples === 1
+            ? t("lobbyRule1SingleDesc")
+            : t("lobbyRule1Desc", {
+                total: lobbyTotalSamples,
+                switches: lobbySwitches,
+              }),
+      },
+      { title: t("lobbyRule2Title"), desc: t("lobbyRule2Desc") },
+      { title: t("lobbyRule3Title"), desc: t("lobbyRule3Desc") },
+      { title: t("lobbyRule4Title"), desc: t("lobbyRule4Desc") },
+      { title: t("lobbyRule5Title"), desc: t("lobbyRule5Desc") },
+    ];
+
     return (
       <div className="candidate-assessment-shell">
         <PrintBlockedAssessmentNotice />
-        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0D1117]">
+        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F6F8FB] dark:bg-[#0B0F17]">
           <PortalHeader
             portal="candidate"
             candidateRoleTitle={session.target_role}
           />
 
-        <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-8">
-          <section className="rounded-lg border border-[#E5E7EB] bg-white p-6 sm:p-8 dark:border-[#2A3342] dark:bg-[#161B22]">
-            <div className="border-b border-[#E5E7EB] pb-5 dark:border-[#2A3342]">
-              <span className="inline-flex items-center gap-1.5 rounded border border-[#D6E4FF] bg-[#F0F5FF] px-2.5 py-0.5 text-xs font-semibold text-[#0052FF] dark:border-[#2B436E] dark:bg-[#17253B] dark:text-[#8AB8FF]">
-                <Clock className="h-3.5 w-3.5" />
-                <span>{t("lobbyBadge")}</span>
-              </span>
+          <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10">
+            <section className="rounded-xl border border-slate-200/90 bg-white p-7 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-9 dark:border-[#263145] dark:bg-[#131924]">
+              <div className="border-b border-slate-100 pb-6 dark:border-[#263145]">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[13.5px] font-medium text-[#0050FD] dark:text-[#60A5FA]">
+                      {t("roleHeaderPrefix")}
+                      <bdi>{session.target_role}</bdi>
+                    </p>
+                    <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                      {t("lobbyTitle")}
+                    </h1>
+                  </div>
+                  <ZhiZhenLogo variant="mark" size="lg" className="hidden sm:block" />
+                </div>
 
-              <h1 className="mt-3 text-xl font-bold text-[#222222] dark:text-[#F0F4F8]">
-                {t("lobbyTitle")}
-              </h1>
-              <p className="mt-1 text-xs font-medium text-[#0052FF] dark:text-[#8AB8FF]">
-                {t("roleHeaderPrefix")}
-                <bdi>{session.target_role}</bdi>
-              </p>
-              <p className="mt-2.5 text-sm text-[#666666] dark:text-[#9BA6B8]">
-                {t("lobbyGreeting", { name: session.candidate_name })}
-              </p>
-            </div>
+                <p className="mt-3 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {t("lobbyGreeting", { name: session.candidate_name })}
+                </p>
+              </div>
 
-            {actionError && (
+              {actionError && (
+                <div
+                  role="alert"
+                  className="mt-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{localizeError(actionError, t)}</span>
+                </div>
+              )}
+
+              {/* Clean, Scannable Numbered Guidelines List */}
+              <ol className="mt-6 space-y-4">
+                {rulesList.map((rule, idx) => (
+                  <li key={idx} className="flex items-start gap-3.5">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      {idx + 1}
+                    </span>
+                    <div>
+                      <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+                        {rule.title}
+                      </h2>
+                      <p className="mt-0.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                        {rule.desc}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              {/* Required Pre-Start Camera Readiness Check Card */}
               <div
-                role="alert"
-                className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                data-testid="lobby-camera-check"
+                className="mt-7 rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 dark:border-[#263145] dark:bg-[#0B0F17]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{localizeError(actionError, t)}</span>
-              </div>
-            )}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Camera className="h-4 w-4 shrink-0 text-[#0050FD] dark:text-[#60A5FA]" />
+                      <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+                        {t("lobbyCameraTitle")}
+                      </h2>
+                      {cameraStatus === "ready" && (
+                        <span
+                          data-testid="camera-ready-badge"
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>{t("cameraReadyBadge")}</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                      {t("lobbyCameraDesc")}
+                    </p>
 
-            {/* 4 Scannable Rules Grid */}
-            <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <div className="rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 dark:border-[#2A3342] dark:bg-[#0D1117]">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
-                  <Layers className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
-                  <span>
-                    1.{" "}
-                    {lobbyTotalSamples === 1
-                      ? t("lobbyRule1SingleTitle")
-                      : t("lobbyRule1Title", {
-                          total: lobbyTotalSamples,
-                          switches: lobbySwitches,
-                        })}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
-                  {lobbyTotalSamples === 1
-                    ? t("lobbyRule1SingleDesc")
-                    : t("lobbyRule1Desc", {
-                        total: lobbyTotalSamples,
-                        switches: lobbySwitches,
-                      })}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 dark:border-[#2A3342] dark:bg-[#0D1117]">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
-                  <Clock className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
-                  <span>2. {t("lobbyRule2Title")}</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
-                  {t("lobbyRule2Desc")}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 dark:border-[#2A3342] dark:bg-[#0D1117]">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
-                  <Play className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
-                  <span>3. {t("lobbyRule3Title")}</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
-                  {t("lobbyRule3Desc")}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-[#BBD2FF] bg-[#F0F5FF]/70 p-4 dark:border-[#2B436E] dark:bg-[#17253B]/60">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
-                  <Shield className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
-                  <span>4. {t("lobbyRule4Title")}</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
-                  {t("lobbyRule4Desc")}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-[#BBD2FF] bg-[#F0F5FF]/70 p-4 sm:col-span-2 dark:border-[#2B436E] dark:bg-[#17253B]/60">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
-                  <Video className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
-                  <span>5. {t("lobbyRule5Title")}</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
-                  {t("lobbyRule5Desc")}
-                </p>
-              </div>
-            </div>
-
-            {/* Required Pre-Start Camera Readiness Check Card */}
-            <div
-              data-testid="lobby-camera-check"
-              className="mt-5 rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 sm:p-5 dark:border-[#2A3342] dark:bg-[#0D1117]"
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Camera className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
-                    <h2 className="text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
-                      {t("lobbyCameraTitle")}
-                    </h2>
-                    {cameraStatus === "ready" && (
-                      <span
-                        data-testid="camera-ready-badge"
-                        className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                    {cameraStatus === "error" && cameraErrorKey && (
+                      <div
+                        role="alert"
+                        data-testid="camera-error-alert"
+                        className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13.5px] text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
                       >
-                        <CheckCircle2 className="h-3 w-3" />
-                        <span>{t("cameraReadyBadge")}</span>
-                      </span>
+                        <VideoOff className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>{t(cameraErrorKey)}</span>
+                      </div>
+                    )}
+
+                    {cameraStatus !== "ready" && (
+                      <div className="mt-3.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleEnableCamera()}
+                          disabled={cameraStatus === "checking"}
+                          data-testid="enable-camera-btn"
+                          className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-100 dark:hover:bg-[#192130]"
+                        >
+                          {cameraStatus === "checking" ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Camera className="h-4 w-4 text-[#0050FD] dark:text-[#60A5FA]" />
+                          )}
+                          <span>
+                            {t(
+                              cameraStatus === "checking"
+                                ? "enablingCameraBtn"
+                                : cameraStatus === "error"
+                                ? "retryCameraBtn"
+                                : "enableCameraBtn"
+                            )}
+                          </span>
+                        </button>
+                      </div>
                     )}
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
-                    {t("lobbyCameraDesc")}
-                  </p>
 
-                  {cameraStatus === "error" && cameraErrorKey && (
-                    <div
-                      role="alert"
-                      data-testid="camera-error-alert"
-                      className="mt-2.5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
-                    >
-                      <VideoOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      <span>{t(cameraErrorKey)}</span>
-                    </div>
-                  )}
-
-                  {cameraStatus !== "ready" && (
-                    <div className="mt-3">
-                      <button
-                        type="button"
-                        onClick={() => void handleEnableCamera()}
-                        disabled={cameraStatus === "checking"}
-                        data-testid="enable-camera-btn"
-                        className="inline-flex h-9 items-center gap-2 rounded-[6px] border border-[#0052FF] bg-white px-4 text-xs font-semibold text-[#0052FF] transition-colors hover:bg-[#F0F5FF] disabled:opacity-60 dark:border-[#3B82F6] dark:bg-[#161B22] dark:text-[#8AB8FF] dark:hover:bg-[#17253B]"
-                      >
-                        {cameraStatus === "checking" ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Camera className="h-3.5 w-3.5" />
-                        )}
-                        <span>
-                          {t(
-                            cameraStatus === "checking"
-                              ? "enablingCameraBtn"
-                              : cameraStatus === "error"
-                              ? "retryCameraBtn"
-                              : "enableCameraBtn"
-                          )}
-                        </span>
-                      </button>
+                  {/* Compact Live Mirrored Lobby Preview */}
+                  {cameraStatus === "ready" && cameraStream && (
+                    <div className="relative h-[112px] w-[184px] shrink-0 overflow-hidden rounded-lg border border-emerald-400/70 bg-slate-950 shadow-sm">
+                      <video
+                        ref={lobbyVideoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        style={{ transform: "scaleX(-1)" }}
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        <span>{t("cameraReadyBadge")}</span>
+                      </span>
                     </div>
                   )}
                 </div>
-
-                {/* Compact Live Mirrored Lobby Preview */}
-                {cameraStatus === "ready" && cameraStream && (
-                  <div className="relative h-[108px] w-[176px] shrink-0 overflow-hidden rounded-[8px] border border-emerald-400/70 bg-slate-950 shadow-sm">
-                    <video
-                      ref={lobbyVideoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      style={{ transform: "scaleX(-1)" }}
-                      className="h-full w-full object-cover"
-                    />
-                    <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      <span>{t("cameraReadyBadge")}</span>
-                    </span>
-                  </div>
-                )}
               </div>
-            </div>
 
-            <div className="mt-6 flex flex-col items-stretch justify-between gap-3 border-t border-[#E5E7EB] pt-5 sm:flex-row sm:items-center dark:border-[#2A3342]">
-              <p className="text-xs text-[#666666] dark:text-[#9BA6B8]">
-                {cameraStatus === "ready"
-                  ? t("cameraReadyBadge")
-                  : t("cameraNotReadyHint")}
-              </p>
-              <button
-                type="button"
-                onClick={() => void handleBeginFromLobby()}
-                disabled={isBeginning || cameraStatus !== "ready"}
-                data-testid="begin-assessment-btn"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-[#0052FF] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#003EE0] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-              >
-                {isBeginning ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ArrowRight className="h-4 w-4" />
-                )}
-                <span>
-                  {t(
-                    isBeginning
-                      ? "beginningAssessmentBtn"
-                      : "beginAssessmentBtn"
+              <div className="mt-7 flex flex-col items-stretch justify-between gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center dark:border-[#263145]">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {cameraStatus === "ready"
+                    ? t("cameraReadyBadge")
+                    : t("cameraNotReadyHint")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleBeginFromLobby()}
+                  disabled={isBeginning || cameraStatus !== "ready"}
+                  data-testid="begin-assessment-btn"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#0050FD] px-7 text-[15px] font-medium text-white shadow-sm transition-colors hover:bg-[#003EE0] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+                >
+                  {isBeginning ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-4 w-4" />
                   )}
-                </span>
-              </button>
-            </div>
-          </section>
-        </main>
+                  <span>
+                    {t(
+                      isBeginning
+                        ? "beginningAssessmentBtn"
+                        : "beginAssessmentBtn"
+                    )}
+                  </span>
+                </button>
+              </div>
+            </section>
+          </main>
         </div>
       </div>
     );
@@ -1412,38 +1392,18 @@ export default function CandidateAssessmentRoom({
     <div className="candidate-assessment-shell">
       <PrintBlockedAssessmentNotice />
       <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0D1117]">
-        {/* 64px Sticky Active Assessment Header with Prominent Center Timer */}
-      <header className="sticky top-0 z-30 h-16 w-full border-b border-[#E5E7EB] bg-white dark:border-[#2A3342] dark:bg-[#161B22]">
-        <div className="flex h-[61px] w-full items-center justify-between gap-2 px-3 sm:px-5">
-          {/* Left: Brand Emblem + Role + Sample Indicator + Format Badge */}
-          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <div
-              className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#0052FF] text-white"
-              aria-hidden="true"
-            >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 16 16"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M3 3.5H13L5.2 12.5H13"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-[#FFD200]" />
-            </div>
+      {/* 64px Sticky Active Assessment Header with Official ZhiZhen Mark & Center Timer */}
+      <header className="sticky top-0 z-30 h-16 w-full border-b border-slate-200/90 bg-white dark:border-[#263145] dark:bg-[#131924]">
+        <div className="flex h-[61px] w-full items-center justify-between gap-2 px-4 sm:px-6">
+          {/* Left: Official ZhiZhen Emblem + Role + Sample Indicator + Format Badge */}
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <ZhiZhenLogo variant="mark" size="sm" />
 
-            <span className="hidden max-w-[190px] truncate text-xs font-semibold text-[#222222] xl:inline-block dark:text-[#F0F4F8]">
+            <span className="hidden max-w-[210px] truncate text-sm font-semibold text-slate-900 xl:inline-block dark:text-slate-100">
               <bdi>{activeSession.target_role}</bdi>
             </span>
 
-            <span className="shrink-0 rounded border border-[#BBD2FF] bg-[#F0F5FF] px-2 py-0.5 text-xs font-semibold text-[#0052FF] dark:border-[#2B436E] dark:bg-[#17253B] dark:text-[#8AB8FF]">
+            <span className="shrink-0 rounded-md bg-[#EFF4FF] px-2.5 py-1 text-xs font-semibold text-[#0050FD] dark:bg-[#16243D] dark:text-[#60A5FA]">
               {t("sampleProgressPill", {
                 current: currentSampleNum,
                 total: totalSamples,
@@ -1451,14 +1411,14 @@ export default function CandidateAssessmentRoom({
             </span>
 
             {totalSamples > 1 && (
-              <span className="hidden shrink-0 rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2 py-0.5 text-[11px] font-medium text-[#666666] xl:inline-block dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
+              <span className="hidden shrink-0 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 xl:inline-block dark:bg-slate-800 dark:text-slate-300">
                 {t("switchesLeftPill", {
                   left: activeSession.switches_remaining,
                 })}
               </span>
             )}
 
-            <span className="hidden shrink-0 rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2 py-0.5 text-[11px] font-medium text-[#666666] md:inline-block dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
+            <span className="hidden shrink-0 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 md:inline-block dark:bg-slate-800 dark:text-slate-300">
               {t(FORMAT_BADGE_KEY[taskFormat])}
             </span>
           </div>
@@ -1916,35 +1876,35 @@ export default function CandidateAssessmentRoom({
 
             <h1
               dir="auto"
-              className="mt-3 text-lg font-bold leading-snug text-[#222222] dark:text-[#F0F4F8]"
+              className="mt-3 text-xl font-bold leading-snug tracking-tight text-slate-900 dark:text-slate-50"
             >
               {promptContent.title}
             </h1>
 
-            <section className="mt-4 border-t border-[#E5E7EB] pt-4 dark:border-[#2A3342]">
-              <h2 className="text-xs font-semibold uppercase tracking-wide text-[#0052FF] dark:text-[#7EB0FF]">
+            <section className="mt-4 border-t border-slate-100 pt-4 dark:border-[#263145]">
+              <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 {t("candidateScenarioSection")}
               </h2>
               <p
                 dir="auto"
-                className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#222222] dark:text-[#D1D9E6]"
+                className="mt-2 whitespace-pre-wrap text-[15px] leading-[1.75] text-slate-800 dark:text-slate-200"
               >
                 {promptContent.scenario}
               </p>
             </section>
 
             {promptContent.instructions.length > 0 && (
-              <section className="mt-4 border-t border-[#E5E7EB] pt-4 dark:border-[#2A3342]">
-                <h2 className="text-xs font-semibold uppercase tracking-wide text-[#0052FF] dark:text-[#7EB0FF]">
+              <section className="mt-4 border-t border-slate-100 pt-4 dark:border-[#263145]">
+                <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
                   {t("candidateInstructionsSection")}
                 </h2>
-                <ol className="mt-2.5 space-y-2">
+                <ol className="mt-2.5 space-y-2.5">
                   {promptContent.instructions.map((ins, idx) => (
                     <li
                       key={idx}
-                      className="flex items-start gap-2.5 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-3 text-sm text-[#222222] dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#E2E8F0]"
+                      className="flex items-start gap-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5 text-[14.5px] text-slate-800 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-200"
                     >
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[#0052FF] font-mono text-xs font-semibold text-white">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[#0050FD] font-mono text-xs font-semibold text-white">
                         {idx + 1}
                       </span>
                       <span dir="auto" className="leading-relaxed">
@@ -2064,14 +2024,14 @@ export default function CandidateAssessmentRoom({
           {/* Compact Scenario Header Card (Protected: user-select: none) */}
           <section
             onContextMenu={proctoring.handleProtectedContextMenu}
-            className="select-none rounded-lg border border-[#E5E7EB] bg-white p-5 sm:p-6 dark:border-[#2A3342] dark:bg-[#161B22]"
+            className="select-none rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-[#F0F5FF] px-2 py-0.5 text-xs font-semibold text-[#0052FF] dark:bg-[#17253B] dark:text-[#8AB8FF]">
+              <span className="rounded-md bg-[#EFF4FF] px-2.5 py-0.5 text-xs font-semibold text-[#0050FD] dark:bg-[#16243D] dark:text-[#60A5FA]">
                 {t(FORMAT_BADGE_KEY[taskFormat])}
               </span>
               {(promptContent.topic_tag || promptContent.summary) && (
-                <span className="rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2 py-0.5 text-xs text-[#666666] dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
+                <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                   <bdi>{promptContent.topic_tag || promptContent.summary}</bdi>
                 </span>
               )}
@@ -2079,18 +2039,18 @@ export default function CandidateAssessmentRoom({
 
             <h1
               dir="auto"
-              className="mt-2.5 text-lg font-bold text-[#222222] dark:text-[#F0F4F8]"
+              className="mt-3 text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50"
             >
               {promptContent.title}
             </h1>
 
-            <div className="mt-3 rounded-[6px] border-l-[3px] border-[#0052FF] bg-[#F8F9FB] px-4 py-3 dark:bg-[#0D1117]">
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-[#0052FF] dark:text-[#7EB0FF]">
+            <div className="mt-3.5 rounded-lg border-l-[3px] border-[#0050FD] bg-slate-50 px-4 py-3.5 dark:bg-[#0B0F17]">
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                 {t("candidateScenarioSection")}
               </span>
               <p
                 dir="auto"
-                className="mt-1 text-sm leading-relaxed text-[#222222] dark:text-[#E2E8F0]"
+                className="mt-1 text-[15px] leading-[1.75] text-slate-800 dark:text-slate-200"
               >
                 {promptContent.scenario}
               </p>
@@ -2204,12 +2164,12 @@ export default function CandidateAssessmentRoom({
                         </span>
                         <h2
                           dir="auto"
-                          className="text-sm font-semibold leading-relaxed text-[#222222] dark:text-[#F0F4F8]"
+                          className="text-[15.5px] font-semibold leading-relaxed text-slate-900 dark:text-slate-100"
                         >
                           {q.prompt}
                         </h2>
                       </div>
-                      <span className="shrink-0 rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2 py-0.5 text-[11px] font-medium text-[#666666] dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
+                      <span className="shrink-0 rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                         {t(
                           mode === "multiple"
                             ? "modeMultipleChoice"
@@ -2218,7 +2178,7 @@ export default function CandidateAssessmentRoom({
                       </span>
                     </div>
 
-                    <div className="mt-3.5 grid grid-cols-1 gap-2.5">
+                    <div className="mt-4 grid grid-cols-1 gap-2.5">
                       {(q.options || []).map((opt) => {
                         const isChecked = picked.includes(opt.id);
                         return (
@@ -2229,12 +2189,12 @@ export default function CandidateAssessmentRoom({
                             onClick={() =>
                               handleToggleOption(q.id, opt.id, mode)
                             }
-                            className={`select-none flex w-full items-center gap-3 rounded-[7px] border px-3.5 py-3 text-left text-sm transition-colors ${
+                            className={`select-none flex w-full items-center gap-3.5 rounded-lg border px-4 py-3.5 text-left text-[15px] transition-colors ${
                               isChecked
-                                ? "border-[#0052FF] bg-[#F0F5FF] text-[#222222] dark:border-[#3B82F6] dark:bg-[#17253B] dark:text-[#F0F4F8]"
+                                ? "border-[#0050FD] bg-[#EFF4FF] text-slate-900 dark:border-[#3B82F6] dark:bg-[#16243D] dark:text-slate-100"
                                 : isReading
-                                ? "cursor-not-allowed border-[#E5E7EB] bg-[#F8F9FB] text-[#666666] dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#9BA6B8]"
-                                : "border-[#E5E7EB] bg-white text-[#222222] hover:border-[#BBD2FF] hover:bg-[#F8FAFF] dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#E2E8F0]"
+                                ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-500 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-400"
+                                : "border-slate-200 bg-white text-slate-800 hover:border-[#BBD2FF] hover:bg-slate-50 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-200"
                             }`}
                           >
                             <span
@@ -2307,7 +2267,7 @@ export default function CandidateAssessmentRoom({
                     <label
                       htmlFor={`qa-input-${q.id}`}
                       dir="auto"
-                      className="text-sm font-semibold leading-relaxed text-[#222222] dark:text-[#F0F4F8]"
+                      className="text-[15.5px] font-semibold leading-relaxed text-slate-900 dark:text-slate-100"
                     >
                       {q.prompt}
                     </label>
@@ -2315,7 +2275,7 @@ export default function CandidateAssessmentRoom({
 
                   <textarea
                     id={`qa-input-${q.id}`}
-                    rows={3}
+                    rows={4}
                     value={qaAnswers[q.id] || ""}
                     readOnly={isReading}
                     disabled={isReading || isSubmitting}
@@ -2329,7 +2289,7 @@ export default function CandidateAssessmentRoom({
                       proctoring.trackInputChange(`qa_${q.id}`, val);
                       setQaAnswers((prev) => ({ ...prev, [q.id]: val }));
                     }}
-                    className="mt-3 w-full rounded-[6px] border border-[#E5E7EB] bg-white p-3 text-sm leading-relaxed text-[#222222] placeholder:text-[#8C95A6] focus:border-[#0052FF] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F8F9FB] dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8] dark:disabled:bg-[#121720]"
+                    className="mt-3.5 w-full rounded-lg border border-slate-200 bg-white p-3.5 text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-[#0050FD] focus:outline-none focus:ring-2 focus:ring-[#0050FD]/15 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-100 dark:disabled:bg-[#121720]"
                   />
                 </section>
               ))}

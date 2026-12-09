@@ -25,6 +25,7 @@ import {
   VideoOff,
   XCircle,
 } from "lucide-react";
+import ZhiZhenLogo from "@/components/ZhiZhenLogo";
 import { getRecruiterRecordingUrl } from "@/lib/api";
 import { useLanguage, type Translator } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/messages";
@@ -461,36 +462,39 @@ export default function FinalHiringReportTab({
   };
 
   return (
-    <div className="print-full-width space-y-4">
+    <div className="print-full-width space-y-5">
       {/* Top Action Strip (Hidden in Print) */}
       <div className="no-print flex items-center justify-end">
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex h-9 items-center gap-2 rounded-[6px] bg-[#0052FF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#003EE0]"
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0050FD] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#003EE0]"
         >
-          <Printer className="h-3.5 w-3.5" />
+          <Printer className="h-4 w-4" />
           <span>{t("printReportBtn")}</span>
         </button>
       </div>
 
       {/* Certificate Header & Score Matrix */}
-      <section className="print-card rounded-lg border border-[#E5E7EB] bg-white p-6 dark:border-[#2A3342] dark:bg-[#161B22]">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#E5E7EB] pb-5 sm:flex-row sm:items-start dark:border-[#2A3342]">
+      <section className="print-card rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-7 dark:border-[#263145] dark:bg-[#131924]">
+        <div className="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-start dark:border-[#263145]">
           <div>
-            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#0052FF] dark:text-[#7EB0FF]">
-              <ShieldCheck className="h-4 w-4" />
-              <span>{t("reportCertBadge")}</span>
+            <div className="mb-3 flex items-center gap-3">
+              <ZhiZhenLogo variant="horizontal" size="sm" />
+              <span className="h-4 w-px bg-slate-200 dark:bg-slate-700" />
+              <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
+                {t("reportCertBadge")}
+              </span>
             </div>
-            <h1 className="print-text-dark text-xl font-bold text-[#222222] dark:text-[#F0F4F8]">
+            <h1 className="print-text-dark text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
               <bdi>{session.candidate_name}</bdi>
             </h1>
-            <p className="print-text-muted mt-1 text-xs text-[#666666] dark:text-[#9BA6B8]">
+            <p className="print-text-muted mt-1 text-sm text-slate-600 dark:text-slate-400">
               {t("targetRoleLabel")}: <bdi>{session.target_role}</bdi>
             </p>
           </div>
 
-          <div className="print-text-muted space-y-1 text-xs text-[#666666] sm:text-right dark:text-[#9BA6B8]">
+          <div className="print-text-muted space-y-1 text-[13.5px] text-slate-500 sm:text-right dark:text-slate-400">
             <p className="font-mono">
               {t("reportIdLabel")}:{" "}
               {session.session_id.slice(0, 12).toUpperCase()}
@@ -520,23 +524,23 @@ export default function FinalHiringReportTab({
 
         {/* Hiring Recommendation Banner */}
         <div
-          className={`mt-5 flex items-start gap-3 rounded-lg border p-4 ${recMeta.banner}`}
+          className={`mt-5 flex items-start gap-3.5 rounded-xl border p-5 ${recMeta.banner}`}
         >
           <div className="mt-0.5 shrink-0">{recMeta.icon}</div>
           <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-medium opacity-85">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-[13px] font-medium opacity-85">
                 {t("finalRecommendationLabel")}
               </span>
               <span
-                className={`rounded px-2 py-0.5 text-xs font-semibold ${recMeta.badge}`}
+                className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${recMeta.badge}`}
               >
                 {t(recMeta.labelKey)}
               </span>
             </div>
             <p
               dir="auto"
-              className="print-text-dark mt-1.5 text-sm leading-relaxed"
+              className="print-text-dark mt-2 text-[15px] leading-relaxed"
             >
               {evaluation.hiring_manager_verdict}
             </p>
@@ -544,38 +548,38 @@ export default function FinalHiringReportTab({
         </div>
 
         {/* 3-Column Score Matrix */}
-        <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
-          <div className="print-surface-subtle rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 dark:border-[#2A3342] dark:bg-[#0D1117]">
-            <p className="print-text-muted text-xs font-medium text-[#666666] dark:text-[#9BA6B8]">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="print-surface-subtle rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#263145] dark:bg-[#0B0F17]">
+            <p className="print-text-muted text-[13.5px] font-medium text-slate-600 dark:text-slate-400">
               {t("scoreResumeWeight")}
             </p>
-            <p className="print-text-dark mt-1.5 text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
+            <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
               {session.audit_result.authenticity_score}
-              <span className="ml-1 text-xs font-normal text-[#8C95A6]">
+              <span className="ml-1.5 text-sm font-normal text-slate-400">
                 {t("outOf100")}
               </span>
             </p>
           </div>
 
-          <div className="print-surface-subtle rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 dark:border-[#2A3342] dark:bg-[#0D1117]">
-            <p className="print-text-muted text-xs font-medium text-[#666666] dark:text-[#9BA6B8]">
+          <div className="print-surface-subtle rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#263145] dark:bg-[#0B0F17]">
+            <p className="print-text-muted text-[13.5px] font-medium text-slate-600 dark:text-slate-400">
               {t("scoreTaskWeight")}
             </p>
-            <p className="print-text-dark mt-1.5 text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
+            <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
               {evaluation.task_score}
-              <span className="ml-1 text-xs font-normal text-[#8C95A6]">
+              <span className="ml-1.5 text-sm font-normal text-slate-400">
                 {t("outOf100")}
               </span>
             </p>
           </div>
 
-          <div className="print-surface-subtle rounded-lg border border-[#BBD2FF] bg-[#F0F5FF] p-4 dark:border-[#2B436E] dark:bg-[#17253B]">
-            <p className="text-xs font-semibold text-[#0052FF] dark:text-[#8AB8FF]">
+          <div className="print-surface-subtle rounded-xl border border-[#BBD2FF] bg-[#EFF4FF]/80 p-4 dark:border-[#2B436E] dark:bg-[#16243D]">
+            <p className="text-[13.5px] font-semibold text-[#0050FD] dark:text-[#60A5FA]">
               {t("scoreCombinedTrust")}
             </p>
-            <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#0052FF] dark:text-[#8AB8FF]">
+            <p className="mt-2 text-[28px] font-bold leading-none tabular-nums text-[#0050FD] dark:text-[#60A5FA]">
               {evaluation.combined_trust_score}
-              <span className="ml-1 text-xs font-normal opacity-80">
+              <span className="ml-1.5 text-sm font-normal opacity-80">
                 {t("outOf100")}
               </span>
             </p>
@@ -911,20 +915,20 @@ export default function FinalHiringReportTab({
       </section>
 
       {/* Candidate Completed Work Sample & Submitted Answer */}
-      <section className="print-card rounded-lg border border-[#E5E7EB] bg-white p-5 dark:border-[#2A3342] dark:bg-[#161B22]">
+      <section className="print-card rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Code2 className="h-4 w-4 text-[#0052FF] dark:text-[#7EB0FF]" />
-            <h2 className="print-text-dark text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
+            <Code2 className="h-4 w-4 text-[#0050FD] dark:text-[#60A5FA]" />
+            <h2 className="print-text-dark text-base font-semibold text-slate-900 dark:text-slate-100">
               {t("candidateSubmissionSectionTitle")}
             </h2>
           </div>
           {selectedSample && localizedSample && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2 py-0.5 text-[11px] font-medium text-[#666666] dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 {t(FORMAT_KEYS[selectedSample.task_format || "structured_qa"])}
               </span>
-              <span className="rounded bg-[#F0F5FF] px-2.5 py-0.5 text-xs font-semibold text-[#0052FF] dark:bg-[#17253B] dark:text-[#8AB8FF]">
+              <span className="rounded-md bg-[#EFF4FF] px-2.5 py-0.5 text-xs font-semibold text-[#0050FD] dark:bg-[#16243D] dark:text-[#60A5FA]">
                 {t("chosenOptionBadge", {
                   num: selectedSample.slot_index + 1,
                 })}{" "}
@@ -937,19 +941,19 @@ export default function FinalHiringReportTab({
         {localizedSample && (
           <p
             dir="auto"
-            className="print-text-muted mt-2 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]"
+            className="print-text-muted mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
           >
             {localizedSample.scenario}
           </p>
         )}
 
-        <div className="mt-3">
-          <span className="text-[11px] font-semibold text-[#8C95A6]">
+        <div className="mt-3.5">
+          <span className="text-xs font-semibold text-slate-400">
             {t("candidateRawAnswerLabel")}
           </span>
           <pre
             dir="auto"
-            className="print-surface-subtle mt-1 max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-3.5 font-mono text-xs leading-relaxed text-[#222222] dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#E2E8F0]"
+            className="print-surface-subtle mt-1.5 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-[13.5px] leading-relaxed text-slate-800 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-200"
           >
             {session.candidate_answer?.trim() || t("emptyAnswerPlaceholder")}
           </pre>
@@ -957,29 +961,29 @@ export default function FinalHiringReportTab({
       </section>
 
       {/* Rubric Breakdown */}
-      <section className="print-card rounded-lg border border-[#E5E7EB] bg-white p-5 dark:border-[#2A3342] dark:bg-[#161B22]">
-        <div className="mb-3.5 flex items-center gap-2">
-          <ClipboardList className="h-4 w-4 text-[#0052FF] dark:text-[#7EB0FF]" />
-          <h2 className="print-text-dark text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
+      <section className="print-card rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+        <div className="mb-4 flex items-center gap-2">
+          <ClipboardList className="h-4 w-4 text-[#0050FD] dark:text-[#60A5FA]" />
+          <h2 className="print-text-dark text-base font-semibold text-slate-900 dark:text-slate-100">
             {t("rubricBreakdownTitle")}
           </h2>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-3.5">
           {evaluation.rubric_breakdown.map((item, idx) => (
             <div
               key={idx}
-              className="print-surface-subtle rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-3.5 dark:border-[#2A3342] dark:bg-[#0D1117]"
+              className="print-surface-subtle rounded-lg border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#263145] dark:bg-[#0B0F17]"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="print-text-dark text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
+                <span className="print-text-dark text-sm font-semibold text-slate-900 dark:text-slate-100">
                   <bdi>{item.criterion}</bdi>
                 </span>
-                <span className="font-mono text-xs font-bold text-[#0052FF] dark:text-[#7EB0FF]">
+                <span className="font-mono text-sm font-bold text-[#0050FD] dark:text-[#60A5FA]">
                   {item.score} / 100
                 </span>
               </div>
-              <div className="my-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E5E7EB] dark:bg-[#2A3342]">
+              <div className="my-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
                 <div
                   className={`h-full rounded-full ${
                     item.score >= 75
@@ -993,7 +997,7 @@ export default function FinalHiringReportTab({
               </div>
               <p
                 dir="auto"
-                className="print-text-muted text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]"
+                className="print-text-muted text-sm leading-relaxed text-slate-600 dark:text-slate-300"
               >
                 {item.comment}
               </p>
@@ -1003,18 +1007,18 @@ export default function FinalHiringReportTab({
       </section>
 
       {/* Strengths & Gaps */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <section className="print-card rounded-lg border border-[#E5E7EB] bg-white p-5 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="mb-3 flex items-center gap-2">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+        <section className="print-card rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+          <div className="mb-3.5 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <h2 className="print-text-dark text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
+            <h2 className="print-text-dark text-base font-semibold text-slate-900 dark:text-slate-100">
               {t("verifiedStrengthsTitle")}
             </h2>
           </div>
-          <ul className="space-y-2 text-xs text-[#222222] dark:text-[#D1D9E6]">
+          <ul className="space-y-2.5 text-sm text-slate-800 dark:text-slate-200">
             {evaluation.strengths.map((s, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
+              <li key={idx} className="flex items-start gap-2.5">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-600" />
                 <span dir="auto" className="print-text-dark leading-relaxed">
                   {s}
                 </span>
@@ -1023,17 +1027,17 @@ export default function FinalHiringReportTab({
           </ul>
         </section>
 
-        <section className="print-card rounded-lg border border-[#E5E7EB] bg-white p-5 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="mb-3 flex items-center gap-2">
+        <section className="print-card rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+          <div className="mb-3.5 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-            <h2 className="print-text-dark text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
+            <h2 className="print-text-dark text-base font-semibold text-slate-900 dark:text-slate-100">
               {t("gapsAndRisksTitle")}
             </h2>
           </div>
-          <ul className="space-y-2 text-xs text-[#222222] dark:text-[#D1D9E6]">
+          <ul className="space-y-2.5 text-sm text-slate-800 dark:text-slate-200">
             {evaluation.gaps_and_red_flags.map((g, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-red-600" />
+              <li key={idx} className="flex items-start gap-2.5">
+                <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-red-600" />
                 <span dir="auto" className="print-text-dark leading-relaxed">
                   {g}
                 </span>
@@ -1044,24 +1048,24 @@ export default function FinalHiringReportTab({
       </div>
 
       {/* Follow-Up Interview Questions */}
-      <section className="print-card rounded-lg border border-[#E5E7EB] bg-white p-5 dark:border-[#2A3342] dark:bg-[#161B22]">
-        <div className="mb-3 flex items-center gap-2">
-          <HelpCircle className="h-4 w-4 text-[#0052FF] dark:text-[#7EB0FF]" />
-          <h2 className="print-text-dark text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
+      <section className="print-card rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+        <div className="mb-3.5 flex items-center gap-2">
+          <HelpCircle className="h-4 w-4 text-[#0050FD] dark:text-[#60A5FA]" />
+          <h2 className="print-text-dark text-base font-semibold text-slate-900 dark:text-slate-100">
             {t("finalFollowUpTitle")}
           </h2>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {evaluation.follow_up_questions.map((q, idx) => (
             <div
               key={idx}
-              className="print-surface-subtle flex items-start justify-between gap-3 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] px-3.5 py-2.5 dark:border-[#2A3342] dark:bg-[#0D1117]"
+              className="print-surface-subtle flex items-start justify-between gap-3 rounded-lg border border-slate-200/80 bg-slate-50/70 px-4 py-3 dark:border-[#263145] dark:bg-[#0B0F17]"
             >
               <p
                 dir="auto"
-                className="print-text-dark text-xs leading-relaxed text-[#222222] dark:text-[#E2E8F0]"
+                className="print-text-dark text-sm leading-relaxed text-slate-800 dark:text-slate-200"
               >
-                <span className="mr-2 font-mono font-semibold text-[#0052FF] dark:text-[#7EB0FF]">
+                <span className="mr-2 font-mono font-semibold text-[#0050FD] dark:text-[#60A5FA]">
                   Q{idx + 1}
                 </span>
                 {q}
@@ -1069,16 +1073,16 @@ export default function FinalHiringReportTab({
               <button
                 type="button"
                 onClick={() => void handleCopyFollowUp(idx, q)}
-                className="no-print inline-flex h-7 shrink-0 items-center gap-1 rounded border border-[#E5E7EB] bg-white px-2 text-[11px] font-medium text-[#666666] hover:text-[#0052FF] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#9BA6B8]"
+                className="no-print inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:text-slate-900 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-300"
               >
                 {copiedIdx === idx ? (
                   <>
-                    <Check className="h-3 w-3 text-emerald-600" />
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
                     <span>{t("copiedBtn")}</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="h-3 w-3" />
+                    <Copy className="h-3.5 w-3.5" />
                     <span>{t("copyBtn")}</span>
                   </>
                 )}
@@ -1089,37 +1093,37 @@ export default function FinalHiringReportTab({
       </section>
 
       {/* Resume Claim Archive Table */}
-      <section className="print-card rounded-lg border border-[#E5E7EB] bg-white p-5 dark:border-[#2A3342] dark:bg-[#161B22]">
-        <h2 className="print-text-dark mb-3 text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
+      <section className="print-card rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+        <h2 className="print-text-dark mb-3.5 text-base font-semibold text-slate-900 dark:text-slate-100">
           {t("claimsAppendixTitle")}
         </h2>
         <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-[#E5E7EB] text-[#666666] dark:border-[#2A3342] dark:text-[#9BA6B8]">
-                <th className="py-2 pr-3 font-medium">{t("colRiskLevel")}</th>
-                <th className="py-2 pr-3 font-medium">
+              <tr className="border-b border-slate-200 text-slate-500 dark:border-[#263145] dark:text-slate-400">
+                <th className="py-2.5 pr-4 font-medium">{t("colRiskLevel")}</th>
+                <th className="py-2.5 pr-4 font-medium">
                   {t("colClaimSummary")}
                 </th>
-                <th className="py-2 font-medium">{t("colEngineeringBasis")}</th>
+                <th className="py-2.5 font-medium">{t("colEngineeringBasis")}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#2A3342]">
+            <tbody className="divide-y divide-slate-100 dark:divide-[#263145]">
               {session.audit_result.claims.map((claim) => {
                 const badge = CLAIM_BADGE[claim.status];
                 return (
                   <tr key={claim.id} className="align-top">
-                    <td className="whitespace-nowrap py-2.5 pr-3">
+                    <td className="whitespace-nowrap py-3 pr-4">
                       <span
-                        className={`inline-block rounded border px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}
+                        className={`inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold ${badge.cls}`}
                       >
                         {t(badge.key)}
                       </span>
                     </td>
-                    <td className="print-text-dark py-2.5 pr-3 font-medium text-[#222222] dark:text-[#E2E8F0]">
+                    <td className="print-text-dark py-3 pr-4 font-medium text-slate-900 dark:text-slate-100">
                       <bdi>{claim.claim_summary}</bdi>
                     </td>
-                    <td className="print-text-muted py-2.5 text-[#666666] dark:text-[#9BA6B8]">
+                    <td className="print-text-muted py-3 leading-relaxed text-slate-600 dark:text-slate-300">
                       <bdi>{claim.reasoning}</bdi>
                     </td>
                   </tr>

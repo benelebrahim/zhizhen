@@ -5,41 +5,49 @@
 @layer base {
   :root {
     color-scheme: light;
-    --zp-canvas: #f4f6f9;
+    --zp-canvas: #f6f8fb;
     --zp-card: #ffffff;
-    --zp-subtle: #f8f9fb;
-    --zp-border: #e5e7eb;
-    --zp-blue: #0052ff;
+    --zp-subtle: #f8fafc;
+    --zp-border: #e2e8f0;
+    --zp-blue: #0050fd;
     --zp-blue-hover: #003ee0;
-    --zp-blue-soft: #f0f5ff;
-    --zp-yellow: #ffd200;
-    --zp-ink: #222222;
-    --zp-secondary: #666666;
-    --zp-muted: #8c95a6;
+    --zp-blue-soft: #eff4ff;
+    --zp-yellow: #fed101;
+    --zp-ink: #1e293b;
+    --zp-secondary: #475569;
+    --zp-muted: #64748b;
   }
 
   html.dark {
     color-scheme: dark;
-    --zp-canvas: #0d1117;
-    --zp-card: #161b22;
-    --zp-subtle: #1c222d;
-    --zp-border: #2a3342;
-    --zp-blue: #1d6bff;
+    --zp-canvas: #0b0f17;
+    --zp-card: #131924;
+    --zp-subtle: #192130;
+    --zp-border: #263145;
+    --zp-blue: #2970ff;
     --zp-blue-hover: #3b82f6;
-    --zp-blue-soft: #17253b;
-    --zp-yellow: #ffd200;
-    --zp-ink: #f0f4f8;
-    --zp-secondary: #9ba6b8;
-    --zp-muted: #6e7b8f;
+    --zp-blue-soft: #16243d;
+    --zp-yellow: #fed101;
+    --zp-ink: #f1f5f9;
+    --zp-secondary: #94a3b8;
+    --zp-muted: #64748b;
+  }
+
+  html {
+    font-size: 16px;
   }
 
   html,
   body {
     background-color: var(--zp-canvas);
     color: var(--zp-ink);
-    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
     font-variant-numeric: tabular-nums;
+    letter-spacing: -0.006em;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
