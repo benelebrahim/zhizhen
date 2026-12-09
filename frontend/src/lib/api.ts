@@ -1,6 +1,7 @@
 import type {
   AuditResponse,
   CandidateActiveSessionResponse,
+  CandidateRecordingUploadResponse,
   CandidateSessionResponse,
   CandidateSubmitRequest,
   CandidateSubmitResponse,
@@ -377,4 +378,50 @@ export async function submitCandidateAssessment(
     throw new Error(await parseErrorMessage(res));
   }
   return res.json();
+}
+
+export async function uploadCandidateRecording(
+  sessionId: string,
+  params: {
+    file: Blob;
+    durationSec: number;
+    mimeType: string;
+    lang?: SupportedLang;
+  }
+): Promise<CandidateRecordingUploadResponse> {
+  const baseMime = (params.mimeType || "video/webm")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  const ext = baseMime === "video/mp4" ? "mp4" : "webm";
+  const formData = new FormData();
+  formData.append("recording_file", params.file, `recording.${ext}`);
+  formData.append(
+    "duration_sec",
+    String(Math.max(0, Math.round(params.durationSec)))
+  );
+  formData.append("mime_type", params.mimeType || baseMime);
+  if (params.lang) {
+    formData.append("lang", params.lang);
+  }
+
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/candidate/recording`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export function getRecruiterRecordingUrl(sessionId: string): string {
+  return `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+    sessionId
+  )}/recruiter/recording`;
 }

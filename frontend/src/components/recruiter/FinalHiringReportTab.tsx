@@ -12,6 +12,7 @@ import {
   Clock,
   Code2,
   Copy,
+  Download,
   ExternalLink,
   HelpCircle,
   Loader2,
@@ -20,8 +21,11 @@ import {
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
+  Video,
+  VideoOff,
   XCircle,
 } from "lucide-react";
+import { getRecruiterRecordingUrl } from "@/lib/api";
 import { localizeSystemDetail, localizeTranscriptLine, useLanguage, type Translator } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/messages";
 import type {
@@ -156,9 +160,28 @@ function describeIntegrityEvent(ev: IntegrityEvent, t: Translator): string {
       return t("evSplitScreen");
     case "screen_share_attempt":
       return t("evScreenShare");
+    case "fullscreen_exited":
+      return t("evFullscreenExited");
+    case "camera_disconnected":
+      return t("evCameraDisconnected");
     case "sample_switched":
       return t("evSampleSwitched");
   }
+}
+
+function formatRecordingDuration(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(totalSeconds || 0));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
+function formatFileSize(bytes: number): string {
+  const safe = Math.max(0, bytes || 0);
+  if (safe >= 1024 * 1024) {
+    return `${(safe / (1024 * 1024)).toFixed(2)} MB`;
+  }
+  return `${Math.max(1, Math.round(safe / 1024))} KB`;
 }
 
 export default function FinalHiringReportTab({
@@ -376,6 +399,8 @@ export default function FinalHiringReportTab({
     devtools_shortcut_count: 0,
     abnormal_text_burst_count: 0,
     screenshot_attempt_count: 0,
+    fullscreen_exit_count: 0,
+    camera_disconnect_count: 0,
     samples_switched_count: 0,
     reading_phase_events: {
       tab_switch_count: 0,
@@ -388,6 +413,8 @@ export default function FinalHiringReportTab({
       devtools_shortcut_count: 0,
       abnormal_text_burst_count: 0,
       screenshot_attempt_count: 0,
+      fullscreen_exit_count: 0,
+      camera_disconnect_count: 0,
       samples_switched_count: 0,
     },
     answering_phase_events: {
@@ -401,6 +428,8 @@ export default function FinalHiringReportTab({
       devtools_shortcut_count: 0,
       abnormal_text_burst_count: 0,
       screenshot_attempt_count: 0,
+      fullscreen_exit_count: 0,
+      camera_disconnect_count: 0,
       samples_switched_count: 0,
     },
     events: [],
@@ -469,6 +498,320 @@ export default function FinalHiringReportTab({
             {integrity.events.map(ev=><tr key={ev.event_id}><td>{new Date(ev.server_ts_ms).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</td><td>{t(ev.phase==="reading"?"phaseTagReading":"phaseTagAnswering")}</td><td>{t("sampleTagShort",{num:ev.sample_slot+1})}</td><td>{describeIntegrityEvent(ev,t)}</td></tr>)}
             </tbody></table>
           </div>
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-semibold ${integRiskMeta.badgeCls}`}
+          >
+            {t(integRiskMeta.labelKey)}
+          </span>
+        </div>
+
+        {/* 7-Card Integrity KPI Strip */}
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="print-surface-subtle rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-3.5 dark:border-[#2A3342] dark:bg-[#0D1117]">
+            <span className="print-text-muted text-[11px] text-[#666666] dark:text-[#9BA6B8]">
+              {t("kpiTabSwitchesLabel")}
+            </span>
+            <p className="print-text-dark mt-1 font-mono text-sm font-bold text-[#222222] dark:text-[#F0F4F8]">
+              {t("kpiTabSwitchesVal", {
+                tabs: integrity.tab_switch_count,
+                sec: integrity.total_away_sec,
+              })}
+            </p>
+          </div>
+
+          <div
+            className={`print-surface-subtle rounded-[6px] border p-3.5 ${
+              (integrity.screenshot_attempt_count ?? 0) >= 1
+                ? "border-red-300 bg-red-50/70 dark:border-red-800 dark:bg-red-950/35"
+                : "border-[#E5E7EB] bg-[#F8F9FB] dark:border-[#2A3342] dark:bg-[#0D1117]"
+            }`}
+          >
+            <span className="print-text-muted text-[11px] text-[#666666] dark:text-[#9BA6B8]">
+              {t("kpiScreenshotsLabel")}
+            </span>
+            <p
+              className={`mt-1 font-mono text-sm font-bold ${
+                (integrity.screenshot_attempt_count ?? 0) >= 1
+                  ? "text-red-700 dark:text-red-300"
+                  : "print-text-dark text-[#222222] dark:text-[#F0F4F8]"
+              }`}
+            >
+              {t("kpiScreenshotsVal", {
+                shots: integrity.screenshot_attempt_count ?? 0,
+                rShots:
+                  integrity.reading_phase_events.screenshot_attempt_count ?? 0,
+                aShots:
+                  integrity.answering_phase_events.screenshot_attempt_count ??
+                  0,
+              })}
+            </p>
+          </div>
+
+          <div className="print-surface-subtle rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-3.5 dark:border-[#2A3342] dark:bg-[#0D1117]">
+            <span className="print-text-muted text-[11px] text-[#666666] dark:text-[#9BA6B8]">
+              {t("kpiCopyPasteLabel")}
+            </span>
+            <p className="print-text-dark mt-1 font-mono text-sm font-bold text-[#222222] dark:text-[#F0F4F8]">
+              {t("kpiCopyPasteVal", {
+                copy:
+                  integrity.copy_attempt_count + integrity.cut_attempt_count,
+                paste: integrity.paste_attempt_count,
+              })}
+            </p>
+          </div>
+
+          <div className="print-surface-subtle rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-3.5 dark:border-[#2A3342] dark:bg-[#0D1117]">
+            <span className="print-text-muted text-[11px] text-[#666666] dark:text-[#9BA6B8]">
+              {t("kpiFocusAnomaliesLabel")}
+            </span>
+            <p className="print-text-dark mt-1 font-mono text-sm font-bold text-[#222222] dark:text-[#F0F4F8]">
+              {t("kpiFocusAnomaliesVal", {
+                blur: integrity.window_blur_count,
+                dev: integrity.devtools_shortcut_count,
+                burst: integrity.abnormal_text_burst_count,
+              })}
+            </p>
+          </div>
+
+          <div className="print-surface-subtle rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-3.5 dark:border-[#2A3342] dark:bg-[#0D1117]">
+            <span className="print-text-muted text-[11px] text-[#666666] dark:text-[#9BA6B8]">
+              {t("kpiSamplesUsedLabel")}
+            </span>
+            <p className="print-text-dark mt-1 font-mono text-sm font-bold text-[#222222] dark:text-[#F0F4F8]">
+              {t("kpiSamplesUsedVal", {
+                used: Math.max(1, session.trials_used),
+                total:
+                  session.total_samples ||
+                  session.max_selection_trials ||
+                  session.work_samples.length ||
+                  1,
+                final: completedSampleNum,
+              })}
+            </p>
+          </div>
+
+          <div
+            className={`print-surface-subtle rounded-[6px] border p-3.5 ${
+              (integrity.fullscreen_exit_count ?? 0) >= 2
+                ? "border-red-300 bg-red-50/70 dark:border-red-800 dark:bg-red-950/35"
+                : (integrity.fullscreen_exit_count ?? 0) === 1
+                ? "border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/35"
+                : "border-[#E5E7EB] bg-[#F8F9FB] dark:border-[#2A3342] dark:bg-[#0D1117]"
+            }`}
+          >
+            <span className="print-text-muted text-[11px] text-[#666666] dark:text-[#9BA6B8]">
+              {t("kpiFullscreenExitsLabel")}
+            </span>
+            <p
+              className={`mt-1 font-mono text-sm font-bold ${
+                (integrity.fullscreen_exit_count ?? 0) >= 2
+                  ? "text-red-700 dark:text-red-300"
+                  : (integrity.fullscreen_exit_count ?? 0) === 1
+                  ? "text-amber-800 dark:text-amber-300"
+                  : "print-text-dark text-[#222222] dark:text-[#F0F4F8]"
+              }`}
+            >
+              {t("kpiFullscreenExitsVal", {
+                count: integrity.fullscreen_exit_count ?? 0,
+              })}
+            </p>
+          </div>
+
+          <div
+            className={`print-surface-subtle rounded-[6px] border p-3.5 ${
+              (integrity.camera_disconnect_count ?? 0) >= 1
+                ? "border-red-300 bg-red-50/70 dark:border-red-800 dark:bg-red-950/35"
+                : "border-[#E5E7EB] bg-[#F8F9FB] dark:border-[#2A3342] dark:bg-[#0D1117]"
+            }`}
+          >
+            <span className="print-text-muted text-[11px] text-[#666666] dark:text-[#9BA6B8]">
+              {t("kpiCameraDisconnectsLabel")}
+            </span>
+            <p
+              className={`mt-1 font-mono text-sm font-bold ${
+                (integrity.camera_disconnect_count ?? 0) >= 1
+                  ? "text-red-700 dark:text-red-300"
+                  : "print-text-dark text-[#222222] dark:text-[#F0F4F8]"
+              }`}
+            >
+              {t("kpiCameraDisconnectsVal", {
+                count: integrity.camera_disconnect_count ?? 0,
+              })}
+            </p>
+          </div>
+        </div>
+
+        {/* Reading vs Answering Phase Split */}
+        <p className="print-text-muted mt-3 text-xs text-[#666666] dark:text-[#9BA6B8]">
+          {t("phaseSplitSummary", {
+            rTabs: integrity.reading_phase_events.tab_switch_count,
+            rCp:
+              integrity.reading_phase_events.copy_attempt_count +
+              integrity.reading_phase_events.paste_attempt_count +
+              integrity.reading_phase_events.cut_attempt_count,
+            rShots:
+              integrity.reading_phase_events.screenshot_attempt_count ?? 0,
+            aTabs: integrity.answering_phase_events.tab_switch_count,
+            aCp:
+              integrity.answering_phase_events.copy_attempt_count +
+              integrity.answering_phase_events.paste_attempt_count +
+              integrity.answering_phase_events.cut_attempt_count,
+            aShots:
+              integrity.answering_phase_events.screenshot_attempt_count ?? 0,
+          })}
+        </p>
+
+        {/* Expandable Chronological Event Log */}
+        <div className="mt-3.5 border-t border-[#E5E7EB] pt-3 dark:border-[#2A3342]">
+          {integrity.events.length === 0 ? (
+            <p className="print-text-muted text-xs text-[#8C95A6]">
+              {t("timelineEmptyNote")}
+            </p>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowTimeline((prev) => !prev)}
+                className="no-print inline-flex items-center gap-1.5 text-xs font-semibold text-[#0052FF] hover:underline dark:text-[#8AB8FF]"
+              >
+                {showTimeline ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {t(
+                    showTimeline ? "toggleTimelineHide" : "toggleTimelineShow",
+                    { count: integrity.events.length }
+                  )}
+                </span>
+              </button>
+
+              {showTimeline && (
+                <ul className="mt-2.5 max-h-60 divide-y divide-[#E5E7EB] overflow-y-auto rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] text-xs dark:divide-[#2A3342] dark:border-[#2A3342] dark:bg-[#0D1117]">
+                  {integrity.events.map((ev) => {
+                    const isReadPhase = ev.phase === "reading";
+                    const timeStr = new Date(
+                      ev.server_ts_ms
+                    ).toLocaleTimeString(locale, {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      second: "2-digit",
+                    });
+                    return (
+                      <li
+                        key={ev.event_id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+                      >
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                              isReadPhase
+                                ? "bg-[#F0F5FF] text-[#0052FF] dark:bg-[#17253B] dark:text-[#8AB8FF]"
+                                : "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+                            }`}
+                          >
+                            {t(
+                              isReadPhase
+                                ? "phaseTagReading"
+                                : "phaseTagAnswering"
+                            )}
+                          </span>
+                          <span className="rounded border border-[#E5E7EB] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#666666] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#9BA6B8]">
+                            {t("sampleTagShort", {
+                              num: ev.sample_slot + 1,
+                            })}
+                          </span>
+                          <span
+                            className={`font-medium ${
+                              ev.event_type === "screenshot_attempt" ||
+                              ev.event_type === "screen_share_attempt" ||
+                              ev.event_type === "window_shrunk_splitscreen" ||
+                              ev.event_type === "fullscreen_exited" ||
+                              ev.event_type === "camera_disconnected"
+                                ? "text-red-700 dark:text-red-300"
+                                : "print-text-dark text-[#222222] dark:text-[#E2E8F0]"
+                            }`}
+                          >
+                            {describeIntegrityEvent(ev, t)}
+                          </span>
+                        </div>
+
+                        <span className="font-mono text-[11px] text-[#8C95A6]">
+                          {timeStr}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Candidate Camera Recording Card (Screen Player + Clean Print Summary) */}
+        <div
+          data-testid="recruiter-camera-recording-card"
+          className="mt-4 border-t border-[#E5E7EB] pt-4 dark:border-[#2A3342]"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Video className="h-4 w-4 text-[#0052FF] dark:text-[#7EB0FF]" />
+              <h3 className="print-text-dark text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
+                {t("recRecordingCardTitle")}
+              </h3>
+            </div>
+
+            {session.recording?.available && (
+              <div className="no-print flex flex-wrap items-center gap-2.5 text-xs text-[#666666] dark:text-[#9BA6B8]">
+                <span className="font-mono">
+                  {t("recRecordingDurationLabel")}: {" "}
+                  {formatRecordingDuration(session.recording.duration_sec)}
+                </span>
+                <span className="text-[#CBD5E1] dark:text-[#334155]">·</span>
+                <span className="font-mono">
+                  {t("recRecordingSizeLabel")}: {" "}
+                  {formatFileSize(session.recording.size_bytes)}
+                </span>
+                <a
+                  href={getRecruiterRecordingUrl(session.session_id)}
+                  download={session.recording.filename || `${session.session_id}.webm`}
+                  className="inline-flex h-7 items-center gap-1.5 rounded-[5px] border border-[#BBD2FF] bg-[#F0F5FF] px-2.5 text-[11px] font-semibold text-[#0052FF] transition-colors hover:bg-[#E1ECFF] dark:border-[#2B436E] dark:bg-[#17253B] dark:text-[#8AB8FF]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{t("recRecordingDownloadBtn")}</span>
+                </a>
+              </div>
+            )}
+          </div>
+
+          {session.recording?.available ? (
+            <>
+              <div className="no-print mt-3 overflow-hidden rounded-lg border border-[#E5E7EB] bg-slate-950 dark:border-[#2A3342]">
+                <video
+                  controls
+                  playsInline
+                  preload="metadata"
+                  src={getRecruiterRecordingUrl(session.session_id)}
+                  data-testid="recruiter-recording-video"
+                  className="max-h-[340px] w-full bg-black object-contain"
+                />
+              </div>
+
+              <p className="print-only print-text-muted mt-2 text-xs text-[#555555]">
+                {t("recRecordingPrintLine", {
+                  duration: formatRecordingDuration(session.recording.duration_sec),
+                })}
+              </p>
+            </>
+          ) : (
+            <div className="print-surface-subtle mt-2.5 flex items-center gap-2 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] px-3.5 py-2.5 text-xs text-[#8C95A6] dark:border-[#2A3342] dark:bg-[#0D1117]">
+              <VideoOff className="h-3.5 w-3.5 shrink-0" />
+              <span>{t("recRecordingEmpty")}</span>
+            </div>
+          )}
+        </div>
         </>}
       </section>
       <section className="print-card zp-card">

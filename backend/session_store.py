@@ -77,6 +77,8 @@ def _accumulate_phase_counts(events: list[IntegrityEvent]) -> PhaseEventCounts:
     screenshots = 0
     split_screens = 0
     screen_shares = 0
+    fullscreen_exits = 0
+    camera_disconnects = 0
     switches = 0
 
     for ev in events:
@@ -105,6 +107,10 @@ def _accumulate_phase_counts(events: list[IntegrityEvent]) -> PhaseEventCounts:
             split_screens += 1
         elif t == "screen_share_attempt":
             screen_shares += 1
+        elif t == "fullscreen_exited":
+            fullscreen_exits += 1
+        elif t == "camera_disconnected":
+            camera_disconnects += 1
         elif t == "sample_switched":
             switches += 1
 
@@ -121,6 +127,8 @@ def _accumulate_phase_counts(events: list[IntegrityEvent]) -> PhaseEventCounts:
         screenshot_attempt_count=screenshots,
         split_screen_count=split_screens,
         screen_share_attempt_count=screen_shares,
+        fullscreen_exit_count=fullscreen_exits,
+        camera_disconnect_count=camera_disconnects,
         samples_switched_count=switches,
     )
 
@@ -144,6 +152,8 @@ def compute_integrity_summary(events: list[IntegrityEvent]) -> IntegritySummary:
         or total_counts.screenshot_attempt_count >= 1
         or total_counts.screen_share_attempt_count >= 1
         or total_counts.split_screen_count >= 2
+        or total_counts.camera_disconnect_count >= 1
+        or total_counts.fullscreen_exit_count >= 2
     ):
         risk = "high_risk"
     elif (
@@ -151,6 +161,7 @@ def compute_integrity_summary(events: list[IntegrityEvent]) -> IntegritySummary:
         or total_counts.window_blur_count >= 2
         or total_counts.copy_attempt_count >= 1
         or total_counts.split_screen_count == 1
+        or total_counts.fullscreen_exit_count == 1
     ):
         risk = "suspicious"
 
@@ -168,6 +179,8 @@ def compute_integrity_summary(events: list[IntegrityEvent]) -> IntegritySummary:
         screenshot_attempt_count=total_counts.screenshot_attempt_count,
         split_screen_count=total_counts.split_screen_count,
         screen_share_attempt_count=total_counts.screen_share_attempt_count,
+        fullscreen_exit_count=total_counts.fullscreen_exit_count,
+        camera_disconnect_count=total_counts.camera_disconnect_count,
         samples_switched_count=total_counts.samples_switched_count,
         reading_phase_events=reading_counts,
         answering_phase_events=answering_counts,
@@ -190,6 +203,10 @@ class SessionStore:
         if env_override:
             return Path(env_override)
         return DEFAULT_SESSIONS_PATH
+
+    @property
+    def recordings_dir(self) -> Path:
+        return self.file_path.parent / "recordings"
 
     def set_file_path(self, path: Optional[Path]) -> None:
         with self._lock:
@@ -329,6 +346,7 @@ class SessionStore:
                 telemetry=None,
                 integrity_events=[],
                 integrity_summary=None,
+                recording=None,
                 evaluation_result=None,
                 created_at=now,
                 updated_at=now,

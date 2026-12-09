@@ -318,6 +318,23 @@ export const messages = {
     "{used} / {total} — 完成第 {final} 题",
     "{used} / {total} — Completed Sample #{final}",
   ],
+  kpiFullscreenExitsLabel: ["退出全屏次数", "Fullscreen Exits"],
+  kpiFullscreenExitsVal: ["{count} 次", "{count}"],
+  kpiCameraDisconnectsLabel: ["摄像头断开次数", "Camera Disconnects"],
+  kpiCameraDisconnectsVal: ["{count} 次", "{count}"],
+  recRecordingCardTitle: ["候选人全程摄像头录像", "Candidate Camera Recording"],
+  recRecordingDownloadBtn: ["下载录像", "Download Video"],
+  recRecordingDurationLabel: ["录像时长", "Duration"],
+  recRecordingSizeLabel: ["文件大小", "File Size"],
+  recRecordingEmpty: ["暂无摄像头录像", "No camera recording available"],
+  recRecordingPrintLine: [
+    "摄像头录像：已归档（{duration}）",
+    "Camera Recording: Available ({duration}) — archived in ZhiZhen",
+  ],
+  recRecordingPrintNone: [
+    "摄像头录像：暂无录像",
+    "Camera Recording: Not available",
+  ],
   phaseSplitSummary: [
     "阶段分布：2分钟阅读期（切屏 {rTabs} 次 / 复制粘贴 {rCp} 次 / 截屏 {rShots} 次） · 5分钟作答期（切屏 {aTabs} 次 / 复制粘贴 {aCp} 次 / 截屏 {aShots} 次）",
     "By Phase: 2-Min Reading ({rTabs} tab switches / {rCp} copy-paste / {rShots} screenshots) · 5-Min Answering ({aTabs} tab switches / {aCp} copy-paste / {aShots} screenshots)",
@@ -350,6 +367,14 @@ export const messages = {
     "检测到尝试发起屏幕共享（已拦截）",
     "Screen sharing attempt intercepted & blocked",
   ],
+  evFullscreenExited: [
+    "退出全屏测评模式",
+    "Exited fullscreen assessment mode",
+  ],
+  evCameraDisconnected: [
+    "测评中途摄像头断开或画面中断",
+    "Camera disconnected or video stream interrupted mid-assessment",
+  ],
   evSampleSwitched: ["放弃当前题并切换至下一题", "Burned current sample and switched to next sample"],
 
   candidateSubmissionSectionTitle: ["候选人完成题目与提交答卷", "Completed Work Sample & Candidate Submission"],
@@ -375,9 +400,9 @@ export const messages = {
   lobbyTitle: ["欢迎参加岗位实战微测评", "Welcome to Your Practical Role Assessment"],
   // unslop-anything-ignore welcome-back -- the user explicitly requires the existing candidate greeting.
   lobbyGreeting: [
-    "您好，{name}！在正式开始前，请仔细阅读以下 4 项测评流程与作答须知：",
+    "您好，{name}！在正式开始前，请仔细阅读以下 4 项测评流程与作答须知，并完成摄像头检测：",
     // unslop-anything-ignore welcome-back -- verbatim greeting required by the user.
-    "Hello, {name}! Before you begin, please review the 4 assessment rules below:",
+    "Hello, {name}! Before you begin, please review the 4 assessment rules below and complete the camera readiness check:",
   ],
   lobbyRule1SingleTitle: [
     "1 道岗位实战模拟测评（专注完成）",
@@ -413,8 +438,73 @@ export const messages = {
     "在 2 分钟阅读与 5 分钟作答全程中，切屏、离开窗口、截屏/打印快捷键、复制粘贴、分屏缩小窗口或共享屏幕均会立即在页面弹出提醒并记录。",
     "Throughout both the 2-minute reading and 5-minute answering phases, tab switches, window focus loss, screenshot/print shortcuts, copy/paste, split-screen resizing, and screen sharing trigger immediate on-screen alerts and are logged.",
   ],
-  beginAssessmentBtn: ["我已了解规则，开始进入测评", "Begin Assessment"],
+  lobbyRule5Title: [
+    "全屏模式与全程摄像头录像",
+    "Fullscreen Mode & Live Webcam Recording",
+  ],
+  lobbyRule5Desc: [
+    "测评将在全屏模式下进行，并全程开启摄像头实时录像；录像仅随最终测评结果发送给招聘团队审阅，期间请勿退出全屏或断开/遮挡摄像头。",
+    "The assessment runs in fullscreen mode with continuous live webcam recording sent exclusively to the hiring team alongside your final result. Do not exit fullscreen or disable your camera.",
+  ],
+  lobbyCameraTitle: [
+    "摄像头就绪检测（开始前必填）",
+    "Camera Readiness Check (Required Before Start)",
+  ],
+  lobbyCameraDesc: [
+    "请在计时开始前授权浏览器调用摄像头并确认实时预览画面清晰，就绪后即可进入测评。",
+    "Grant browser camera permission before any timer starts and confirm your live preview is clear to unlock the assessment.",
+  ],
+  enableCameraBtn: ["开启摄像头检测", "Enable Camera"],
+  enablingCameraBtn: ["正在检测摄像头…", "Checking Camera…"],
+  retryCameraBtn: ["重新检测摄像头", "Retry Camera"],
+  cameraReadyBadge: ["摄像头已就绪", "Camera Ready"],
+  cameraNotReadyHint: [
+    "请先点击「开启摄像头检测」完成设备检测，就绪后方可进入测评。",
+    "Click 'Enable Camera' above to verify your webcam before beginning the assessment.",
+  ],
+  cameraErrDenied: [
+    "摄像头权限被拒绝。请在浏览器地址栏左侧权限设置中允许访问摄像头，然后点击「重新检测摄像头」。",
+    "Camera permission was denied. Allow camera access in your browser address bar settings, then click 'Retry Camera'.",
+  ],
+  cameraErrNotFound: [
+    "未检测到可用摄像头设备。请检查摄像头连接或系统隐私权限后点击「重新检测摄像头」。",
+    "No webcam device was detected. Please check your camera connection and system privacy settings, then click 'Retry Camera'.",
+  ],
+  cameraErrInUse: [
+    "摄像头正被其他程序占用（如视频会议软件）。请关闭占用程序后点击「重新检测摄像头」。",
+    "Your camera is currently in use by another application. Close other video apps and click 'Retry Camera'.",
+  ],
+  cameraErrUnsupported: [
+    "当前浏览器不支持摄像头检测或页面处于非安全上下文，请使用最新版 Chrome 或 Edge 浏览器打开。",
+    "Your browser or page context does not support camera access. Please open this page in Chrome or Edge.",
+  ],
+  cameraErrGeneric: [
+    "摄像头初始化失败，请确认设备已连接且浏览器具备权限后重试。",
+    "Unable to start camera. Please verify your webcam is connected and permitted, then retry.",
+  ],
+  beginAssessmentBtn: ["开始进入测评", "Begin Assessment"],
   beginningAssessmentBtn: ["正在开启第 1 题…", "Opening Sample 1…"],
+  uploadingAssessmentAndVideo: [
+    "正在提交作答与摄像头录像...",
+    "Uploading assessment & camera recording...",
+  ],
+  fullscreenExitBarText: [
+    "检测到您已退出全屏模式（已记录），请立即点击右侧按钮恢复全屏模式以继续测评。",
+    "Fullscreen mode exited (logged). Please return to fullscreen immediately to continue your assessment.",
+  ],
+  returnFullscreenBtn: ["恢复全屏模式", "Return to Fullscreen"],
+  cameraRecPill: ["录制中", "REC"],
+  cameraLivePill: ["监测中", "LIVE"],
+  cameraDisconnectedPill: ["已断开", "OFFLINE"],
+  cameraSnapCornerAria: [
+    "切换摄像头悬浮预览角落位置",
+    "Move camera preview to another corner",
+  ],
+  cameraDisconnectedBanner: [
+    "警告：检测到摄像头已断开或画面中断，该异常已被系统记录！请立即检查摄像头连接并恢复画面。",
+    "Warning: Camera disconnected or video stream interrupted! This event has been logged — please reconnect your camera immediately.",
+  ],
+  cameraReconnectBtn: ["重新连接摄像头", "Reconnect Camera"],
 
   // Active 64px Header & Two-Phase Controls
   headerCountdownLabel: ["剩余时间", "Time Left"],
@@ -515,6 +605,14 @@ export const messages = {
     "警告：检测到异常瞬时大段文本输入，已被系统记录（{phase}）。",
     "Alert: Abnormal rapid text insertion detected and logged ({phase}).",
   ],
+  alertBannerFullscreenExit: [
+    "警告：检测到退出全屏模式（{phase}），该行为已被系统记录。",
+    "Alert: Fullscreen exit detected ({phase}). This activity has been recorded.",
+  ],
+  alertBannerCameraDisconnected: [
+    "警告：检测到摄像头中途断开或被禁用（{phase}），该异常已被系统记录。",
+    "Alert: Camera disconnected or disabled ({phase}). This activity has been logged.",
+  ],
   candEvTabSwitched: ["切换标签页离开窗口", "Tab switched"],
   candEvTabSwitchedAway: ["切换标签页（离开 {sec} 秒）", "Tab switched (away {sec}s)"],
   candEvWindowBlur: ["浏览器窗口失去焦点", "Window focus lost"],
@@ -528,6 +626,8 @@ export const messages = {
   candEvScreenShare: ["尝试共享屏幕（已拦截）", "Screen share blocked"],
   candEvDevtools: ["触发开发者工具快捷键", "DevTools shortcut"],
   candEvTextBurst: ["检测到异常大段文本注入", "Abnormal text burst"],
+  candEvFullscreenExited: ["退出全屏模式", "Exited fullscreen mode"],
+  candEvCameraDisconnected: ["摄像头断开或画面中断", "Camera disconnected"],
   // Legacy / fallback keys preserved
   warnTabSwitch: [
     "警告：检测到切换标签页或离开窗口，该行为已被系统记录。",
@@ -548,6 +648,14 @@ export const messages = {
   warnPasteBlocked: [
     "警告：外部粘贴已被拦截并记录，请直接手动输入您的解答。",
     "Alert: Paste action blocked and logged. Please type your response directly.",
+  ],
+  warnFullscreenExited: [
+    "警告：检测到退出全屏模式，该行为已被系统记录。",
+    "Alert: Fullscreen exit detected and logged.",
+  ],
+  warnCameraDisconnected: [
+    "警告：检测到摄像头中途断开或被禁用，该异常已被系统记录。",
+    "Alert: Camera disconnected or disabled and logged.",
   ],
   warnShortcutDetected: [
     "警告：检测到受限快捷键操作，已被系统记录。",
