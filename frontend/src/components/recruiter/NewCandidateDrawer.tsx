@@ -136,37 +136,37 @@ export default function NewCandidateDrawer({
 
   return (
     <div
-      className="zp-modal-backdrop no-print fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="no-print fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-audit-drawer-title"
     >
-      <div className="zp-candidate-dialog flex w-full flex-col rounded-lg border border-[#E5E7EB] bg-white dark:border-[#2A333E] dark:bg-[#1A2027]">
+      <div className="flex h-full w-full max-w-2xl flex-col border-l border-slate-200 bg-white shadow-2xl dark:border-[#263145] dark:bg-[#131924]">
         {/* Drawer Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-[#E5E7EB] px-6 py-4 dark:border-[#2A333E]">
+        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5 dark:border-[#263145]">
           <div>
             <h2
               id="new-audit-drawer-title"
-              className="text-base font-semibold text-[#1F2937] dark:text-[#F3F4F6]"
+              className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100"
             >
               {t("drawerTitle")}
             </h2>
-            <p className="mt-0.5 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
+            <p className="mt-1 text-[13.5px] text-slate-500 dark:text-slate-400">
               {t("drawerSubtitle")}
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => void handleFillDemo()}
               disabled={isLoadingDemo || isSubmitting}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#CCD8FF] bg-[#EFF3FF] px-3 text-xs font-medium text-[#426EFF] transition-colors hover:bg-[#EFF3FF] disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#426EFF]"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-[13px] font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-[#263145] dark:bg-[#192130] dark:text-slate-200"
             >
               {isLoadingDemo ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
               ) : (
-                <Database className="h-3.5 w-3.5" />
+                <Database className="h-3.5 w-3.5 text-slate-500" />
               )}
               <span>{t(isLoadingDemo ? "fillingDemo" : "fillDemoBtn")}</span>
             </button>
@@ -176,7 +176,7 @@ export default function NewCandidateDrawer({
               onClick={onClose}
               disabled={isSubmitting}
               aria-label={t("closeBtn")}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E5E7EB] text-[#6B7280] hover:bg-[#F4F6F9] hover:text-[#1F2937] disabled:opacity-50 dark:border-[#2A333E] dark:text-[#9AA5B1] dark:hover:bg-[#1A2027]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 dark:border-[#263145] dark:text-slate-400 dark:hover:bg-[#192130]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -186,13 +186,13 @@ export default function NewCandidateDrawer({
         {/* Form Body */}
         <form
           onSubmit={(e) => void handleRunAudit(e)}
-          className="zp-modal-form flex flex-col overflow-hidden"
+          className="flex flex-1 flex-col overflow-hidden"
         >
-          <div className="zp-modal-fields space-y-4 overflow-y-auto px-6 py-5">
+          <div className="flex-1 space-y-5 overflow-y-auto px-6 py-6">
             {errorMsg && (
               <div
                 role="alert"
-                className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
@@ -203,11 +203,11 @@ export default function NewCandidateDrawer({
             )}
 
             {/* Candidate Name & Target Role */}
-            <div className="grid grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label
                   htmlFor="intake-candidate-name"
-                  className="mb-1.5 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]"
+                  className="mb-1.5 block text-[13.5px] font-medium text-slate-700 dark:text-slate-200"
                 >
                   {t("candidateNameLabel")}
                 </label>
@@ -218,13 +218,13 @@ export default function NewCandidateDrawer({
                   onChange={(e) => setCandidateName(e.target.value)}
                   placeholder={t("candidateNamePlaceholder")}
                   disabled={isSubmitting}
-                  className="h-10 w-full rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-sm text-[#1F2937] placeholder:text-[#9CA3AF] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3.5 text-[14.5px] text-slate-900 placeholder:text-slate-400 focus:border-[#0050FD] focus:outline-none focus:ring-2 focus:ring-[#0050FD]/15 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-100"
                 />
               </div>
               <div>
                 <label
                   htmlFor="intake-target-role"
-                  className="mb-1.5 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]"
+                  className="mb-1.5 block text-[13.5px] font-medium text-slate-700 dark:text-slate-200"
                 >
                   {t("roleLabel")}
                 </label>
@@ -235,7 +235,7 @@ export default function NewCandidateDrawer({
                   onChange={(e) => setTargetRole(e.target.value)}
                   placeholder={t("rolePlaceholder")}
                   disabled={isSubmitting}
-                  className="h-10 w-full rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-sm text-[#1F2937] placeholder:text-[#9CA3AF] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3.5 text-[14.5px] text-slate-900 placeholder:text-slate-400 focus:border-[#0050FD] focus:outline-none focus:ring-2 focus:ring-[#0050FD]/15 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-100"
                 />
               </div>
             </div>
@@ -244,7 +244,7 @@ export default function NewCandidateDrawer({
             <div>
               <label
                 htmlFor="intake-jd"
-                className="mb-1.5 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]"
+                className="mb-1.5 block text-[13.5px] font-medium text-slate-700 dark:text-slate-200"
               >
                 {t("jdLabel")}
               </label>
@@ -255,13 +255,13 @@ export default function NewCandidateDrawer({
                 onChange={(e) => setJobDescription(e.target.value)}
                 placeholder={t("jdPlaceholder")}
                 disabled={isSubmitting}
-                className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-3 text-sm leading-relaxed text-[#1F2937] placeholder:text-[#9CA3AF] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                className="w-full rounded-lg border border-slate-200 bg-white p-3.5 text-[14.5px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-[#0050FD] focus:outline-none focus:ring-2 focus:ring-[#0050FD]/15 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-100"
               />
             </div>
 
             {/* File Upload Zone */}
             <div>
-              <span className="mb-1.5 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+              <span className="mb-1.5 block text-[13.5px] font-medium text-slate-700 dark:text-slate-200">
                 {t("resumeSectionLabel")}
               </span>
               <div
@@ -276,10 +276,10 @@ export default function NewCandidateDrawer({
                   const dropped = e.dataTransfer.files?.[0];
                   if (dropped) handleSelectFile(dropped);
                 }}
-                className={`flex items-center justify-between gap-3 rounded-lg border border-dashed px-4 py-3.5 transition-colors ${
+                className={`flex items-center justify-between gap-3 rounded-xl border border-dashed px-4 py-4 transition-colors ${
                   dragActive
-                    ? "border-[#426EFF] bg-[#EFF3FF] dark:bg-[#1A2027]"
-                    : "border-[#D1D5DB] bg-[#F8F9FB] dark:border-[#2A333E] dark:bg-[#0F141A]"
+                    ? "border-[#0050FD] bg-[#EFF4FF] dark:bg-[#16243D]"
+                    : "border-slate-300 bg-slate-50/70 hover:border-slate-400 dark:border-[#263145] dark:bg-[#0B0F17]"
                 }`}
               >
                 <input
@@ -295,20 +295,20 @@ export default function NewCandidateDrawer({
                   type="button"
                   disabled={isSubmitting}
                   onClick={() => fileInputRef.current?.click()}
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  className="flex min-w-0 flex-1 items-center gap-3.5 text-left"
                 >
-                  <div className="flex h-10 w-9 shrink-0 items-center justify-center rounded-md bg-[#EFF3FF] text-[#426EFF] dark:bg-[#1A2027] dark:text-[#426EFF]">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-[#0050FD] shadow-sm ring-1 ring-slate-200/80 dark:bg-[#192130] dark:text-[#60A5FA] dark:ring-[#263145]">
                     {resumeFile ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
                       <Upload className="h-4 w-4" />
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="break-words text-sm font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                    <p className="truncate text-[14.5px] font-medium text-slate-900 dark:text-slate-100">
                       {resumeFile ? resumeFile.name : t("dropTitle")}
                     </p>
-                    <p className="mt-0.5 text-xs text-[#9CA3AF]">
+                    <p className="mt-0.5 text-[13px] text-slate-500 dark:text-slate-400">
                       {resumeFile
                         ? t("fileSelectedHint", {
                             size: (resumeFile.size / 1024).toFixed(1),
@@ -326,7 +326,7 @@ export default function NewCandidateDrawer({
                       if (fileInputRef.current) fileInputRef.current.value = "";
                     }}
                     disabled={isSubmitting}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-[6px] border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#6B7280] hover:text-red-600 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] text-slate-600 hover:text-red-600 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>{t("removeFile")}</span>
@@ -340,13 +340,13 @@ export default function NewCandidateDrawer({
               <div className="mb-1.5 flex items-center justify-between">
                 <label
                   htmlFor="intake-resume-text"
-                  className="flex items-center gap-1.5 text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]"
+                  className="flex items-center gap-1.5 text-[13.5px] font-medium text-slate-700 dark:text-slate-200"
                 >
-                  <FileText className="h-3.5 w-3.5 text-[#9CA3AF]" />
+                  <FileText className="h-4 w-4 text-slate-400" />
                   <span>{t("pasteResumeLabel")}</span>
                 </label>
                 {resumeText.trim().length > 0 && (
-                  <span className="text-xs text-[#9CA3AF]">
+                  <span className="text-[12.5px] text-slate-400">
                     {t("charCount", { count: resumeText.trim().length })}
                   </span>
                 )}
@@ -358,27 +358,27 @@ export default function NewCandidateDrawer({
                 onChange={(e) => setResumeText(e.target.value)}
                 placeholder={t("resumePlaceholder")}
                 disabled={isSubmitting}
-                className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-3 text-sm leading-relaxed text-[#1F2937] placeholder:text-[#9CA3AF] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                className="w-full rounded-lg border border-slate-200 bg-white p-3.5 text-[14.5px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-[#0050FD] focus:outline-none focus:ring-2 focus:ring-[#0050FD]/15 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-100"
               />
             </div>
           </div>
 
           {/* Drawer Footer */}
-          <div className="flex items-center justify-end gap-2.5 border-t border-[#E5E7EB] bg-[#F8F9FB] px-6 py-3.5 dark:border-[#2A333E] dark:bg-[#1A2027]">
+          <div className="flex items-center justify-end gap-3 border-t border-slate-200 bg-slate-50/80 px-6 py-4 dark:border-[#263145] dark:bg-[#192130]">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="inline-flex h-10 items-center justify-center rounded-[6px] border border-[#E5E7EB] bg-white px-4 text-xs font-medium text-[#6B7280] hover:bg-[#F4F6F9] hover:text-[#1F2937] disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-300"
             >
               {t("cancelBtn")}
             </button>
             <button
               type="submit"
               disabled={!canSubmit}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-[6px] bg-[#426EFF] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0050FD] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#003EE0] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{t(isSubmitting ? "auditingBtn" : "startAuditBtn")}</span>
             </button>
           </div>

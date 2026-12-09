@@ -640,28 +640,28 @@ export default function WorkSampleStudioTab({
   };
 
   return (
-    <div className="zp-studio space-y-4 pb-16">
+    <div className="space-y-5 pb-16">
       {/* Studio Header Card */}
-      <div className="zp-studio-toolbar flex flex-col justify-between gap-4 rounded-lg border border-[#E5E7EB] bg-white p-4 sm:flex-row sm:items-center dark:border-[#2A333E] dark:bg-[#1A2027]">
-        <div className="max-w-3xl">
-          <h2 className="text-sm font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:flex-row sm:items-center dark:border-[#263145] dark:bg-[#131924]">
+        <div className="max-w-2xl">
+          <h2 className="text-[16.5px] font-semibold text-slate-900 dark:text-slate-100">
             {t("studioTitle")}
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
+          <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
             {t("studioDesc")}
           </p>
         </div>
 
         {!isLocked && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <label className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <label className="inline-flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
               <span>{t("generateCountLabel")}</span>
               <select
                 aria-label={t("generateCountLabel")}
                 value={generateCount}
                 onChange={(e) => setGenerateCount(Number(e.target.value))}
                 disabled={isGeneratingAll || regeneratingSlot !== null}
-                className="h-10 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] px-2.5 text-xs font-semibold text-[#1F2937] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-900 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-100"
               >
                 {[1, 2, 3].map((n) => (
                   <option key={n} value={n}>
@@ -675,12 +675,12 @@ export default function WorkSampleStudioTab({
               type="button"
               onClick={() => void handleGenerateAll()}
               disabled={isGeneratingAll || regeneratingSlot !== null}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[6px] bg-[#426EFF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9] disabled:opacity-50"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#0050FD] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#003EE0] disabled:opacity-50"
             >
               {isGeneratingAll ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCw className="h-4 w-4" />
               )}
               <span>
                 {t(
@@ -699,9 +699,9 @@ export default function WorkSampleStudioTab({
                 type="button"
                 onClick={handleAddSlot}
                 disabled={isGeneratingAll || regeneratingSlot !== null}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#CCD8FF] bg-[#EFF3FF] px-3.5 text-xs font-semibold text-[#426EFF] transition-colors hover:bg-[#EFF3FF] disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#426EFF]"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-[#263145] dark:bg-[#192130] dark:text-slate-200"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4" />
                 <span>{t("addWorkSampleSlotBtn").replace(/^\+\s*/, "")}</span>
               </button>
             )}
@@ -712,7 +712,7 @@ export default function WorkSampleStudioTab({
       {errorMsg && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{localizeError(errorMsg, t)}</span>
@@ -721,26 +721,26 @@ export default function WorkSampleStudioTab({
 
       {/* Shareable Candidate Assessment Link Card (Once Published) */}
       {isLocked && (
-        <div className="zp-published rounded-lg border bg-white p-4 dark:bg-[#1A2027]">
+        <div className="rounded-xl border border-[#BBD2FF] bg-[#EFF4FF]/80 p-5 dark:border-[#2B436E] dark:bg-[#16243D]">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Lock className="h-4 w-4 text-[#426EFF] dark:text-[#426EFF]" />
-                <h3 className="text-sm font-semibold text-[#426EFF] dark:text-[#426EFF]">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Lock className="h-4 w-4 text-[#0050FD] dark:text-[#60A5FA]" />
+                <h3 className="text-[15.5px] font-semibold text-slate-900 dark:text-slate-100">
                   {t("publishedBannerTitle")}
                 </h3>
-                <span className="rounded bg-white px-2 py-0.5 text-xs font-medium text-[#1F2937] dark:bg-[#0F141A] dark:text-[#F3F4F6]">
+                <span className="rounded-md bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700 shadow-sm dark:bg-[#0B0F17] dark:text-slate-200">
                   {t("candidateTrialsStatus", {
                     used: session.trials_used,
                     max: publishedTotal,
                   })}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-300">
                 {t("publishedBannerDesc", { total: publishedTotal })}
               </p>
-              <div className="mt-2.5 inline-flex max-w-full items-center rounded-[6px] border border-[#CCD8FF] bg-white px-3 py-1.5 font-mono text-xs text-[#1F2937] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]">
-                <span className="break-all">{candidateFullUrl}</span>
+              <div className="mt-3 inline-flex max-w-full items-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 font-mono text-[13.5px] text-slate-800 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-200">
+                <span className="truncate">{candidateFullUrl}</span>
               </div>
             </div>
 
@@ -748,12 +748,12 @@ export default function WorkSampleStudioTab({
               <button
                 type="button"
                 onClick={() => void handleCopyLink()}
-                className="inline-flex h-10 items-center gap-1.5 rounded-[6px] border border-[#426EFF] bg-white px-3.5 text-xs font-semibold text-[#426EFF] hover:bg-[#F8FAFF] dark:border-[#426EFF] dark:bg-[#1A2027] dark:text-[#426EFF]"
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-100"
               >
                 {copiedLink ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  <Check className="h-4 w-4 text-emerald-600" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-4 w-4" />
                 )}
                 <span>{t(copiedLink ? "linkCopiedBtn" : "copyLinkBtn")}</span>
               </button>
@@ -762,10 +762,10 @@ export default function WorkSampleStudioTab({
                 href={candidateRelativePath}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-10 items-center gap-1.5 rounded-[6px] bg-[#426EFF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9]"
+                className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#0050FD] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#003EE0]"
               >
                 <span>{t("openCandidatePortalBtn")}</span>
-                <ExternalLink className="h-3.5 w-3.5" />
+                <ExternalLink className="h-4 w-4" />
               </a>
             </div>
           </div>
@@ -774,12 +774,12 @@ export default function WorkSampleStudioTab({
 
       {/* 1 to 3 Ordered Work Sample Cards */}
       <div
-        className={`zp-sample-grid grid grid-cols-1 gap-4 ${
+        className={`grid grid-cols-1 gap-4 ${
           effectiveSlotCount === 1
-            ? "lg:grid-cols-1 max-w-3xl"
+            ? "xl:grid-cols-1 max-w-3xl"
             : effectiveSlotCount === 2
-            ? "lg:grid-cols-2"
-            : "lg:grid-cols-3"
+            ? "xl:grid-cols-2"
+            : "xl:grid-cols-3"
         }`}
       >
         {visibleSlots.map((slotIndex) => {
@@ -796,27 +796,27 @@ export default function WorkSampleStudioTab({
             return (
               <div
                 key={slotIndex}
-                className="zp-empty-sample relative flex min-h-[260px] flex-col rounded-lg border border-[#D1D5DB] bg-white p-6 text-center dark:border-[#2A333E] dark:bg-[#1A2027]"
+                className="relative flex min-h-[340px] flex-col items-center justify-center rounded-lg border border-dashed border-[#D1D5DB] bg-white p-6 text-center dark:border-[#2A3342] dark:bg-[#161B22]"
               >
                 {canRemoveThisSlot && (
                   <button
                     type="button"
                     onClick={() => void handleRemoveSlot(slotIndex)}
                     disabled={isGeneratingAll || isSlotRegenerating}
-                    className="absolute right-3 top-3 inline-flex h-7 items-center gap-1 rounded border border-[#E5E7EB] bg-white px-2 text-xs font-medium text-red-600 hover:bg-red-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-red-400"
+                    className="absolute right-3 top-3 inline-flex h-7 items-center gap-1 rounded border border-[#E5E7EB] bg-white px-2 text-[11px] font-medium text-red-600 hover:bg-red-50 dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-red-400"
                   >
                     <Trash2 className="h-3 w-3" />
                     <span>{t("removeWorkSampleSlotBtn")}</span>
                   </button>
                 )}
 
-                <span className="rounded bg-[#F4F6F9] px-2.5 py-1 text-xs font-semibold text-[#6B7280] dark:bg-[#1A2027] dark:text-[#9AA5B1]">
+                <span className="rounded bg-[#F4F6F9] px-2.5 py-1 text-xs font-semibold text-[#666666] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
                   {t("slotOptionTitle", { num: slotIndex + 1 })}
                 </span>
-                <h3 className="mt-3 text-sm font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+                <h3 className="mt-3 text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
                   {t("slotEmptyTitle", { num: slotIndex + 1 })}
                 </h3>
-                <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#9CA3AF]">
+                <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-[#8C95A6]">
                   {t("slotEmptyDesc")}
                 </p>
 
@@ -830,7 +830,7 @@ export default function WorkSampleStudioTab({
                           [slotIndex]: e.target.value as TaskFormat,
                         }))
                       }
-                      className="h-8 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] px-2.5 text-xs text-[#1F2937] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                      className="h-8 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] px-2.5 text-xs text-[#222222] dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                     >
                       <option value="job_simulation">
                         {t("formatJobSimulation")}
@@ -849,7 +849,7 @@ export default function WorkSampleStudioTab({
                         type="button"
                         onClick={() => void handleRegenerateSingle(slotIndex)}
                         disabled={isGeneratingAll || isSlotRegenerating}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[#426EFF] px-3 text-xs font-medium text-white hover:bg-[#3158D9] disabled:opacity-50"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[#0052FF] px-3 text-xs font-medium text-white hover:bg-[#003EE0] disabled:opacity-50"
                       >
                         {isSlotRegenerating ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -869,7 +869,7 @@ export default function WorkSampleStudioTab({
                         type="button"
                         onClick={() => openCustomEditor(slotIndex)}
                         disabled={isGeneratingAll || isSlotRegenerating}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#1F2937] hover:bg-[#F4F6F9] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-xs font-medium text-[#222222] hover:bg-[#F4F6F9] dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#F0F4F8]"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         <span>{t("writeCustomBtn")}</span>
@@ -890,19 +890,19 @@ export default function WorkSampleStudioTab({
           return (
             <article
               key={sample.sample_id}
-              className={`zp-sample-card flex flex-col rounded-lg border bg-white transition-colors dark:bg-[#1A2027] ${
+              className={`flex flex-col rounded-xl border bg-white shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors dark:bg-[#131924] ${
                 sample.accepted
                   ? "border-emerald-300 dark:border-emerald-800/80"
-                  : "border-[#E5E7EB] dark:border-[#2A333E]"
+                  : "border-slate-200/90 dark:border-[#263145]"
               }`}
             >
               {/* Card Top Meta Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3 dark:border-[#2A333E]">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-[#EFF3FF] px-2 py-0.5 text-xs font-semibold text-[#426EFF] dark:bg-[#1A2027] dark:text-[#426EFF]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3.5 dark:border-[#263145]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold text-slate-900 dark:text-slate-100">
                     {t("slotOptionTitle", { num: slotIndex + 1 })}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded border border-[#CCD8FF] bg-white px-2 py-0.5 text-xs font-semibold text-[#426EFF] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#426EFF]">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                     {fmt === "job_simulation" ? (
                       <Briefcase className="h-3 w-3" />
                     ) : fmt === "code_edit" ? (
@@ -914,28 +914,26 @@ export default function WorkSampleStudioTab({
                     )}
                     <span>{t(FORMAT_KEYS[fmt])}</span>
                   </span>
-                  <span className="rounded border border-[#E5E7EB] bg-[#F8F9FB] px-1.5 py-0.5 text-xs text-[#6B7280] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]">
-                    {t(
-                      sample.source === "custom"
-                        ? "sourceCustomTag"
-                        : "sourceAiTag"
-                    )}
-                  </span>
+                  {sample.source === "custom" && (
+                    <span className="rounded-md border border-slate-200 px-2 py-0.5 text-[11.5px] text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                      {t("sourceCustomTag")}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1.5">
                   {isCandidateCompletedThis && (
-                    <span className="rounded bg-[#426EFF] px-2 py-0.5 text-xs font-semibold text-white">
+                    <span className="rounded-md bg-[#0050FD] px-2.5 py-0.5 text-xs font-medium text-white">
                       {t("chosenOptionBadge", { num: slotIndex + 1 })}
                     </span>
                   )}
                   {sample.accepted ? (
-                    <span className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
-                      <CheckCircle2 className="h-3 w-3" />
+                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-300">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>{t("approvedTag")}</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300">
+                    <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {t("pendingApprovalTag")}
                     </span>
                   )}
@@ -946,12 +944,12 @@ export default function WorkSampleStudioTab({
                       disabled={isSlotRemoving || isSlotRegenerating || isGeneratingAll}
                       title={t("removeWorkSampleSlotBtn")}
                       aria-label={t("removeWorkSampleSlotBtn")}
-                      className="inline-flex h-6 w-6 items-center justify-center rounded border border-[#E5E7EB] bg-white text-[#9CA3AF] hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:hover:text-red-400"
+                      className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:border-[#263145] dark:bg-[#192130] dark:hover:text-red-400"
                     >
                       {isSlotRemoving ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       ) : (
-                        <Trash2 className="h-3 w-3" />
+                        <Trash2 className="h-3.5 w-3.5" />
                       )}
                     </button>
                   )}
@@ -959,11 +957,11 @@ export default function WorkSampleStudioTab({
               </div>
 
               {/* Bilingual Prompt Preview Toggle */}
-              <div className="flex items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#F8F9FB] px-4 py-2 dark:border-[#2A333E] dark:bg-[#1A2027]">
-                <span className="break-words text-xs font-medium text-[#6B7280] dark:text-[#9AA5B1]">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-5 py-2.5 dark:border-[#263145] dark:bg-[#192130]">
+                <span className="truncate text-xs font-medium text-slate-500 dark:text-slate-400">
                   {content.topic_tag || content.summary || t("timeLimitTag")}
                 </span>
-                <div className="inline-flex shrink-0 rounded border border-[#E5E7EB] bg-white p-0.5 text-xs dark:border-[#2A333E] dark:bg-[#0F141A]">
+                <div className="inline-flex shrink-0 rounded-md border border-slate-200 bg-white p-0.5 text-xs dark:border-[#263145] dark:bg-[#0B0F17]">
                   <button
                     type="button"
                     onClick={() =>
@@ -972,10 +970,10 @@ export default function WorkSampleStudioTab({
                         [slotIndex]: "zh",
                       }))
                     }
-                    className={`rounded px-2 py-0.5 font-medium ${
+                    className={`rounded px-2.5 py-0.5 font-medium ${
                       previewLang === "zh"
-                        ? "bg-[#426EFF] text-white"
-                        : "text-[#6B7280] dark:text-[#9AA5B1]"
+                        ? "bg-slate-900 text-white dark:bg-slate-700"
+                        : "text-slate-500 dark:text-slate-400"
                     }`}
                   >
                     {t("previewLangZh")}
@@ -988,10 +986,10 @@ export default function WorkSampleStudioTab({
                         [slotIndex]: "en",
                       }))
                     }
-                    className={`rounded px-2 py-0.5 font-medium ${
+                    className={`rounded px-2.5 py-0.5 font-medium ${
                       previewLang === "en"
-                        ? "bg-[#426EFF] text-white"
-                        : "text-[#6B7280] dark:text-[#9AA5B1]"
+                        ? "bg-slate-900 text-white dark:bg-slate-700"
+                        : "text-slate-500 dark:text-slate-400"
                     }`}
                   >
                     {t("previewLangEn")}
@@ -1000,21 +998,21 @@ export default function WorkSampleStudioTab({
               </div>
 
               {/* Card Content */}
-              <div className="flex-1 space-y-3 p-4">
+              <div className="flex-1 space-y-3.5 p-5">
                 <h3
                   dir="auto"
-                  className="text-sm font-semibold leading-snug text-[#1F2937] dark:text-[#F3F4F6]"
+                  className="text-[16px] font-semibold leading-snug text-slate-900 dark:text-slate-100"
                 >
                   {content.title}
                 </h3>
 
                 <div>
-                  <span className="text-xs font-semibold text-[#9CA3AF]">
+                  <span className="text-xs font-semibold text-slate-400">
                     {t("scenarioLabel")}
                   </span>
                   <p
                     dir="auto"
-                    className="mt-1 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]"
+                    className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
                   >
                     {content.scenario}
                   </p>
@@ -1025,12 +1023,12 @@ export default function WorkSampleStudioTab({
                   <>
                     {content.artifact_context?.trim() && (
                       <div>
-                        <span className="text-xs font-semibold text-[#9CA3AF]">
+                        <span className="text-xs font-semibold text-slate-400">
                           {t("artifactContextLabel")}
                         </span>
                         <pre
                           dir="auto"
-                          className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-[6px] border border-[#CCD8FF] bg-[#F8FAFF] p-2.5 font-sans text-xs leading-relaxed text-[#1F2937] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                          className="mt-1.5 max-h-44 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-3 font-sans text-[13.5px] leading-relaxed text-slate-800 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-200"
                         >
                           {content.artifact_context}
                         </pre>
@@ -1039,13 +1037,13 @@ export default function WorkSampleStudioTab({
 
                     {content.instructions.length > 0 && (
                       <div>
-                        <span className="text-xs font-semibold text-[#9CA3AF]">
+                        <span className="text-xs font-semibold text-slate-400">
                           {t("instructionsLabel")}
                         </span>
-                        <ol className="mt-1 space-y-1 text-xs text-[#1F2937] dark:text-[#F3F4F6]">
+                        <ol className="mt-1.5 space-y-1.5 text-sm text-slate-800 dark:text-slate-200">
                           {content.instructions.map((ins, i) => (
-                            <li key={i} className="flex items-start gap-1.5">
-                              <span className="font-mono text-xs text-[#426EFF] dark:text-[#426EFF]">
+                            <li key={i} className="flex items-start gap-2">
+                              <span className="font-mono text-xs font-semibold text-[#0050FD] dark:text-[#60A5FA]">
                                 {i + 1}.
                               </span>
                               <span dir="auto" className="leading-relaxed">
@@ -1061,13 +1059,13 @@ export default function WorkSampleStudioTab({
                   <>
                     {content.instructions.length > 0 && (
                       <div>
-                        <span className="text-xs font-semibold text-[#9CA3AF]">
+                        <span className="text-xs font-semibold text-slate-400">
                           {t("instructionsLabel")}
                         </span>
-                        <ol className="mt-1 space-y-1 text-xs text-[#1F2937] dark:text-[#F3F4F6]">
+                        <ol className="mt-1.5 space-y-1.5 text-sm text-slate-800 dark:text-slate-200">
                           {content.instructions.map((ins, i) => (
-                            <li key={i} className="flex items-start gap-1.5">
-                              <span className="font-mono text-xs text-[#426EFF] dark:text-[#426EFF]">
+                            <li key={i} className="flex items-start gap-2">
+                              <span className="font-mono text-xs font-semibold text-[#0050FD] dark:text-[#60A5FA]">
                                 {i + 1}.
                               </span>
                               <span dir="auto" className="leading-relaxed">
@@ -1081,10 +1079,10 @@ export default function WorkSampleStudioTab({
 
                     {content.starter_code && (
                       <div>
-                        <span className="text-xs font-semibold text-[#9CA3AF]">
+                        <span className="text-xs font-semibold text-slate-400">
                           {t("starterCodeLabel")}
                         </span>
-                        <pre className="mt-1 max-h-40 overflow-auto rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-2.5 font-mono text-xs leading-relaxed text-[#1F2937] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]">
+                        <pre className="mt-1.5 max-h-44 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs leading-relaxed text-slate-800 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-200">
                           {content.starter_code}
                         </pre>
                       </div>
@@ -1092,31 +1090,31 @@ export default function WorkSampleStudioTab({
                   </>
                 ) : (
                   <div>
-                    <span className="text-xs font-semibold text-[#9CA3AF]">
+                    <span className="text-xs font-semibold text-slate-400">
                       {t("questionsPreviewLabel", {
                         count: (content.questions || []).length,
                       })}
                     </span>
-                    <div className="mt-1.5 space-y-2">
+                    <div className="mt-1.5 space-y-2.5">
                       {(content.questions || []).map((q, qIdx) => {
                         const ansKey = sample.correct_option_ids?.[q.id] || [];
                         return (
                           <div
                             key={q.id}
-                            className="rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-2.5 text-xs dark:border-[#2A333E] dark:bg-[#0F141A]"
+                            className="rounded-lg border border-slate-200/90 bg-slate-50/70 p-3 text-[13.5px] dark:border-[#263145] dark:bg-[#0B0F17]"
                           >
                             <div className="flex flex-wrap items-start justify-between gap-1.5">
                               <p
                                 dir="auto"
-                                className="font-medium text-[#1F2937] dark:text-[#F3F4F6]"
+                                className="font-medium text-slate-900 dark:text-slate-100"
                               >
-                                <span className="mr-1 font-mono text-[#426EFF] dark:text-[#426EFF]">
+                                <span className="mr-1.5 font-mono text-xs font-semibold text-[#0050FD] dark:text-[#60A5FA]">
                                   Q{qIdx + 1}.
                                 </span>
                                 {q.prompt}
                               </p>
                               {fmt === "multi_select" && ansKey.length > 0 && (
-                                <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                <span className="shrink-0 rounded bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
                                   {t("answerKeyBadge", {
                                     ans: ansKey.join(", "),
                                   })}
@@ -1125,7 +1123,7 @@ export default function WorkSampleStudioTab({
                             </div>
 
                             {fmt === "multi_select" && q.options && (
-                              <ul className="mt-1.5 space-y-1 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
+                              <ul className="mt-2 space-y-1 text-[13px] text-slate-600 dark:text-slate-400">
                                 {q.options.map((o) => {
                                   const isRight = ansKey.includes(o.id);
                                   return (
@@ -1146,7 +1144,7 @@ export default function WorkSampleStudioTab({
                             )}
 
                             {fmt === "multi_select" && q.include_rationale && (
-                              <span className="mt-1.5 inline-block text-xs text-[#9CA3AF]">
+                              <span className="mt-1.5 inline-block text-xs text-slate-400">
                                 {t("rationalePromptTag")}
                               </span>
                             )}
@@ -1158,14 +1156,14 @@ export default function WorkSampleStudioTab({
                 )}
 
                 {/* Recruiter-Only Rubric & Grading Notes */}
-                <div className="rounded-[6px] border border-dashed border-[#D1D5DB] bg-[#F8F9FB] p-2.5 dark:border-[#2A333E] dark:bg-[#0F141A]">
-                  <span className="block text-xs font-semibold text-[#6B7280] dark:text-[#9AA5B1]">
+                <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 p-3 dark:border-[#263145] dark:bg-[#0B0F17]">
+                  <span className="block text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {t("recruiterRubricLabel")}
                   </span>
-                  <ul className="mt-1 space-y-1 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
+                  <ul className="mt-1.5 space-y-1 text-[13px] text-slate-600 dark:text-slate-300">
                     {sample.evaluation_criteria.map((crit, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5">
-                        <span className="zp-rubric-bullet" aria-hidden="true">—</span>
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-slate-400" />
                         <span dir="auto">{crit}</span>
                       </li>
                     ))}
@@ -1173,7 +1171,7 @@ export default function WorkSampleStudioTab({
                   {sample.grading_notes && (
                     <p
                       dir="auto"
-                      className="mt-1.5 border-t border-[#E5E7EB] pt-1.5 text-xs text-[#9CA3AF] dark:border-[#2A333E]"
+                      className="mt-2 border-t border-slate-200/80 pt-2 text-xs text-slate-500 dark:border-[#263145]"
                     >
                       {sample.grading_notes}
                     </p>
@@ -1183,8 +1181,8 @@ export default function WorkSampleStudioTab({
 
               {/* Card Action Footer */}
               {!isLocked && (
-                <div className="space-y-2 border-t border-[#E5E7EB] bg-[#F8F9FB] px-4 py-3 dark:border-[#2A333E] dark:bg-[#1A2027]">
-                  <div className="flex items-center gap-1.5">
+                <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/70 px-5 py-3.5 dark:border-[#263145] dark:bg-[#192130]">
+                  <div className="flex items-center gap-2">
                     <select
                       aria-label={t("fieldFormatLabel")}
                       value={selectedRegenFormat[slotIndex] || fmt}
@@ -1195,7 +1193,7 @@ export default function WorkSampleStudioTab({
                         }))
                       }
                       disabled={isSlotRegenerating || isGeneratingAll}
-                      className="h-8 rounded-[6px] border border-[#E5E7EB] bg-white px-2 text-xs font-medium text-[#1F2937] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
+                      className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-medium text-slate-800 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-100"
                     >
                       <option value="job_simulation">
                         {t("formatJobSimulation")}
@@ -1213,7 +1211,7 @@ export default function WorkSampleStudioTab({
                       type="button"
                       onClick={() => void handleRegenerateSingle(slotIndex)}
                       disabled={isSlotRegenerating || isGeneratingAll}
-                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-[6px] border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#6B7280] hover:bg-[#F4F6F9] hover:text-[#1F2937] disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
+                      className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-300"
                     >
                       {isSlotRegenerating ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1233,7 +1231,7 @@ export default function WorkSampleStudioTab({
                       type="button"
                       onClick={() => openCustomEditor(slotIndex)}
                       disabled={isSlotRegenerating || isGeneratingAll}
-                      className="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#6B7280] hover:bg-[#F4F6F9] hover:text-[#1F2937] disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-300"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                       <span>{t("editCustomBtn")}</span>
@@ -1248,13 +1246,13 @@ export default function WorkSampleStudioTab({
                       isSlotRegenerating ||
                       isGeneratingAll
                     }
-                    className={`inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-[6px] px-3 text-xs font-semibold transition-colors ${
+                    className={`inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13.5px] font-medium transition-colors ${
                       sample.accepted
                         ? "border border-emerald-300 bg-emerald-600 text-white hover:bg-emerald-700"
-                        : "bg-[#426EFF] text-white hover:bg-[#3158D9]"
+                        : "bg-[#0050FD] text-white hover:bg-[#003EE0]"
                     }`}
                   >
-                    <Check className="h-3.5 w-3.5" />
+                    <Check className="h-4 w-4" />
                     <span>
                       {t(
                         sample.accepted
@@ -1272,33 +1270,33 @@ export default function WorkSampleStudioTab({
 
       {/* Sticky Bottom Approval & Publish Bar */}
       {!isLocked && (
-        <div className="sticky bottom-3 z-20 flex flex-col justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white/95 px-5 py-3.5 shadow-md backdrop-blur sm:flex-row sm:items-center dark:border-[#2A333E] dark:bg-[#1A2027]/95">
-          <div className="flex items-center gap-3">
+        <div className="sticky bottom-3 z-20 flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 px-5 py-4 shadow-lg backdrop-blur sm:flex-row sm:items-center dark:border-[#263145] dark:bg-[#131924]/95">
+          <div className="flex items-center gap-3.5">
             <div className="flex items-center gap-1.5">
               {visibleSlots.map((s) => {
                 const ok = samplesBySlot.get(s)?.accepted === true;
                 return (
                   <span
                     key={s}
-                    className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${
                       ok
                         ? "bg-emerald-600 text-white"
-                        : "border border-[#D1D5DB] bg-[#F4F6F9] text-[#9CA3AF] dark:border-[#2A333E] dark:bg-[#1A2027]"
+                        : "border border-slate-300 bg-slate-100 text-slate-500 dark:border-[#263145] dark:bg-[#192130]"
                     }`}
                   >
-                    {ok ? <Check className="h-3.5 w-3.5" /> : s + 1}
+                    {ok ? <Check className="h-4 w-4" /> : s + 1}
                   </span>
                 );
               })}
             </div>
             <div>
-              <p className="text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {t("approvalProgressText", {
                   approved: approvedCount,
                   configured: effectiveSlotCount,
                 })}
               </p>
-              <p className="text-xs text-[#9CA3AF]">
+              <p className="text-[13px] text-slate-500 dark:text-slate-400">
                 {t(
                   canPublish ? "approvalReadyHint" : "approvalIncompleteHint",
                   {
@@ -1314,12 +1312,12 @@ export default function WorkSampleStudioTab({
             type="button"
             onClick={() => void handlePublish()}
             disabled={!canPublish || isPublishing}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[6px] bg-[#426EFF] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9] disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#0050FD] px-6 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#003EE0] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPublishing ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Send className="h-3.5 w-3.5" />
+              <Send className="h-4 w-4" />
             )}
             <span>
               {t(isPublishing ? "publishingBtn" : "publishToCandidateBtn", {
@@ -1337,20 +1335,20 @@ export default function WorkSampleStudioTab({
           role="dialog"
           aria-modal="true"
         >
-          <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-lg border border-[#E5E7EB] bg-white shadow-xl dark:border-[#2A333E] dark:bg-[#1A2027]">
-            <div className="flex items-start justify-between gap-4 border-b border-[#E5E7EB] px-6 py-4 dark:border-[#2A333E]">
+          <div className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-lg border border-[#E5E7EB] bg-white shadow-xl dark:border-[#2A3342] dark:bg-[#161B22]">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E5E7EB] px-6 py-4 dark:border-[#2A3342]">
               <div>
-                <h3 className="text-base font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+                <h3 className="text-base font-semibold text-[#222222] dark:text-[#F0F4F8]">
                   {t("editorModalTitle", { num: editingSlot + 1 })}
                 </h3>
-                <p className="mt-0.5 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
+                <p className="mt-0.5 text-xs text-[#666666] dark:text-[#9BA6B8]">
                   {t("editorModalSubtitle")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setEditingSlot(null)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E5E7EB] text-[#6B7280] hover:bg-[#F4F6F9] dark:border-[#2A333E] dark:text-[#9AA5B1]"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E5E7EB] text-[#666666] hover:bg-[#F4F6F9] dark:border-[#2A3342] dark:text-[#9BA6B8]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1361,14 +1359,14 @@ export default function WorkSampleStudioTab({
               className="flex flex-1 flex-col overflow-hidden"
             >
               {/* Format Picker & Language Tab Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#F8F9FB] px-6 py-2.5 dark:border-[#2A333E] dark:bg-[#1A2027]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] bg-[#F8F9FB] px-6 py-2.5 dark:border-[#2A3342] dark:bg-[#1C222D]">
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     value={editFormat}
                     onChange={(e) =>
                       handleChangeEditFormat(e.target.value as TaskFormat)
                     }
-                    className="h-8 rounded-[5px] border border-[#E5E7EB] bg-white px-2.5 text-xs font-semibold text-[#1F2937] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
+                    className="h-8 rounded-[5px] border border-[#E5E7EB] bg-white px-2.5 text-xs font-semibold text-[#222222] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#F0F4F8]"
                   >
                     <option value="job_simulation">
                       {t("formatJobSimulation")}
@@ -1387,8 +1385,8 @@ export default function WorkSampleStudioTab({
                     onClick={() => setEditLangTab("zh")}
                     className={`rounded-[5px] px-3 py-1.5 text-xs font-semibold ${
                       editLangTab === "zh"
-                        ? "bg-[#426EFF] text-white"
-                        : "bg-white text-[#6B7280] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
+                        ? "bg-[#0052FF] text-white"
+                        : "bg-white text-[#666666] dark:bg-[#161B22] dark:text-[#9BA6B8]"
                     }`}
                   >
                     {t("editTabZh")}
@@ -1398,8 +1396,8 @@ export default function WorkSampleStudioTab({
                     onClick={() => setEditLangTab("en")}
                     className={`rounded-[5px] px-3 py-1.5 text-xs font-semibold ${
                       editLangTab === "en"
-                        ? "bg-[#426EFF] text-white"
-                        : "bg-white text-[#6B7280] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
+                        ? "bg-[#0052FF] text-white"
+                        : "bg-white text-[#666666] dark:bg-[#161B22] dark:text-[#9BA6B8]"
                     }`}
                   >
                     {t("editTabEn")}
@@ -1409,7 +1407,7 @@ export default function WorkSampleStudioTab({
                 <button
                   type="button"
                   onClick={handleSyncFromOtherLang}
-                  className="text-xs font-medium text-[#426EFF] hover:underline dark:text-[#426EFF]"
+                  className="text-xs font-medium text-[#0052FF] hover:underline dark:text-[#8AB8FF]"
                 >
                   {t("syncFromOtherLangBtn")}
                 </button>
@@ -1418,7 +1416,7 @@ export default function WorkSampleStudioTab({
               <div className="flex-1 space-y-3.5 overflow-y-auto px-6 py-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                    <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                       {t("fieldTitleLabel")}
                     </label>
                     <input
@@ -1430,11 +1428,11 @@ export default function WorkSampleStudioTab({
                           title: e.target.value,
                         })
                       }
-                      className="h-10 w-full rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-sm text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                      className="h-9 w-full rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-sm text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                    <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                       {t("fieldSummaryLabel")}
                     </label>
                     <input
@@ -1449,13 +1447,13 @@ export default function WorkSampleStudioTab({
                           summary: e.target.value,
                         })
                       }
-                      className="h-10 w-full rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-sm text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                      className="h-9 w-full rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-sm text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                  <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                     {t("fieldScenarioLabel")}
                   </label>
                   <textarea
@@ -1467,14 +1465,14 @@ export default function WorkSampleStudioTab({
                         scenario: e.target.value,
                       })
                     }
-                    className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-sm text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                    className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-sm text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                   />
                 </div>
 
                 {editFormat === "job_simulation" ? (
                   <>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                      <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                         {t("fieldArtifactContextLabel")}
                       </label>
                       <textarea
@@ -1487,12 +1485,12 @@ export default function WorkSampleStudioTab({
                             artifact_context: e.target.value,
                           })
                         }
-                        className="w-full rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-2.5 text-xs leading-relaxed text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                        className="w-full rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-2.5 text-xs leading-relaxed text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                      <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                         {t("fieldInstructionsLabel")}
                       </label>
                       <textarea
@@ -1507,12 +1505,12 @@ export default function WorkSampleStudioTab({
                             ? setEditInstructionsZh(e.target.value)
                             : setEditInstructionsEn(e.target.value)
                         }
-                        className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-sm text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                        className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-sm text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                      <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                         {t("fieldResponsePlaceholderLabel")}
                       </label>
                       <input
@@ -1525,14 +1523,14 @@ export default function WorkSampleStudioTab({
                             response_placeholder: e.target.value,
                           })
                         }
-                        className="h-10 w-full rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-xs text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                        className="h-9 w-full rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-xs text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                       />
                     </div>
                   </>
                 ) : editFormat === "code_edit" ? (
                   <>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                      <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                         {t("fieldInstructionsLabel")}
                       </label>
                       <textarea
@@ -1547,12 +1545,12 @@ export default function WorkSampleStudioTab({
                             ? setEditInstructionsZh(e.target.value)
                             : setEditInstructionsEn(e.target.value)
                         }
-                        className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-sm text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                        className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-sm text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                      <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                         {t("fieldStarterCodeLabel")}
                       </label>
                       <textarea
@@ -1564,14 +1562,14 @@ export default function WorkSampleStudioTab({
                             starter_code: e.target.value,
                           })
                         }
-                        className="w-full rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-2.5 font-mono text-xs text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                        className="w-full rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-2.5 font-mono text-xs text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                       />
                     </div>
                   </>
                 ) : (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+                      <span className="text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
                         {t("fieldQuestionsSectionLabel")}
                       </span>
                       {(activeEditLocale.questions || []).length < 3 && (
@@ -1596,7 +1594,7 @@ export default function WorkSampleStudioTab({
                               [pair.zh.id]: "A",
                             }));
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#426EFF] hover:underline dark:text-[#426EFF]"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#0052FF] hover:underline dark:text-[#8AB8FF]"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           <span>{t("addQuestionBtn").replace(/^\+\s*/, "")}</span>
@@ -1607,10 +1605,10 @@ export default function WorkSampleStudioTab({
                     {(activeEditLocale.questions || []).map((q, qIdx) => (
                       <div
                         key={q.id}
-                        className="space-y-2.5 rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-3.5 dark:border-[#2A333E] dark:bg-[#0F141A]"
+                        className="space-y-2.5 rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-3.5 dark:border-[#2A3342] dark:bg-[#0D1117]"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-bold text-[#426EFF] dark:text-[#426EFF]">
+                          <span className="font-mono text-xs font-bold text-[#0052FF] dark:text-[#7EB0FF]">
                             Q{qIdx + 1} ({q.id})
                           </span>
                           {(activeEditLocale.questions || []).length > 1 && (
@@ -1630,7 +1628,7 @@ export default function WorkSampleStudioTab({
                                   ),
                                 });
                               }}
-                              className="inline-flex items-center gap-1 text-xs text-red-600 hover:underline dark:text-red-400"
+                              className="inline-flex items-center gap-1 text-[11px] text-red-600 hover:underline dark:text-red-400"
                             >
                               <Trash2 className="h-3 w-3" />
                               <span>{t("removeQuestionBtn")}</span>
@@ -1652,7 +1650,7 @@ export default function WorkSampleStudioTab({
                               questions: updated,
                             });
                           }}
-                          className="h-8 w-full rounded border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#1F2937] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
+                          className="h-8 w-full rounded border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#222222] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#F0F4F8]"
                         />
 
                         {editFormat === "multi_select" ? (
@@ -1663,7 +1661,7 @@ export default function WorkSampleStudioTab({
                                   key={opt.id}
                                   className="flex items-center gap-1.5"
                                 >
-                                  <span className="font-mono text-xs font-semibold text-[#6B7280] dark:text-[#9AA5B1]">
+                                  <span className="font-mono text-xs font-semibold text-[#666666] dark:text-[#9BA6B8]">
                                     {opt.id}.
                                   </span>
                                   <input
@@ -1687,7 +1685,7 @@ export default function WorkSampleStudioTab({
                                         questions: nextQs,
                                       });
                                     }}
-                                    className="h-8 flex-1 rounded border border-[#E5E7EB] bg-white px-2 text-xs text-[#1F2937] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
+                                    className="h-8 flex-1 rounded border border-[#E5E7EB] bg-white px-2 text-xs text-[#222222] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#F0F4F8]"
                                   />
                                 </div>
                               ))}
@@ -1695,7 +1693,7 @@ export default function WorkSampleStudioTab({
 
                             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                               <div className="flex items-center gap-2">
-                                <span className="text-xs font-medium text-[#6B7280] dark:text-[#9AA5B1]">
+                                <span className="text-[11px] font-medium text-[#666666] dark:text-[#9BA6B8]">
                                   {t("correctOptionsLabel")}:
                                 </span>
                                 <input
@@ -1707,11 +1705,11 @@ export default function WorkSampleStudioTab({
                                       [q.id]: e.target.value,
                                     }))
                                   }
-                                  className="h-7 w-24 rounded border border-[#E5E7EB] bg-white px-2 font-mono text-xs text-[#1F2937] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
+                                  className="h-7 w-24 rounded border border-[#E5E7EB] bg-white px-2 font-mono text-xs text-[#222222] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#F0F4F8]"
                                 />
                               </div>
 
-                              <label className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
+                              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#666666] dark:text-[#9BA6B8]">
                                 <input
                                   type="checkbox"
                                   checked={Boolean(q.include_rationale)}
@@ -1739,7 +1737,7 @@ export default function WorkSampleStudioTab({
                           </>
                         ) : (
                           <div>
-                            <label className="mb-0.5 block text-xs text-[#9CA3AF]">
+                            <label className="mb-0.5 block text-[11px] text-[#8C95A6]">
                               {t("questionPlaceholderLabel")}
                             </label>
                             <input
@@ -1758,7 +1756,7 @@ export default function WorkSampleStudioTab({
                                   questions: updated,
                                 });
                               }}
-                              className="h-8 w-full rounded border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#1F2937] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
+                              className="h-8 w-full rounded border border-[#E5E7EB] bg-white px-2.5 text-xs text-[#222222] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#F0F4F8]"
                             />
                           </div>
                         )}
@@ -1769,43 +1767,43 @@ export default function WorkSampleStudioTab({
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                    <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                       {t("fieldRubricLabel")}
                     </label>
                     <textarea
                       rows={3}
                       value={editCriteriaText}
                       onChange={(e) => setEditCriteriaText(e.target.value)}
-                      className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-xs text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                      className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-xs text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                    <label className="mb-1 block text-xs font-medium text-[#222222] dark:text-[#F0F4F8]">
                       {t("fieldGradingNotesLabel")}
                     </label>
                     <textarea
                       rows={3}
                       value={editGradingNotes}
                       onChange={(e) => setEditGradingNotes(e.target.value)}
-                      className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-xs text-[#1F2937] focus:border-[#426EFF] focus:outline-none dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                      className="w-full rounded-[6px] border border-[#E5E7EB] bg-white p-2.5 text-xs text-[#222222] focus:border-[#0052FF] focus:outline-none dark:border-[#2A3342] dark:bg-[#0D1117] dark:text-[#F0F4F8]"
                     />
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 border-t border-[#E5E7EB] bg-[#F8F9FB] px-6 py-3 dark:border-[#2A333E] dark:bg-[#1A2027]">
+              <div className="flex items-center justify-end gap-2.5 border-t border-[#E5E7EB] bg-[#F8F9FB] px-6 py-3 dark:border-[#2A3342] dark:bg-[#1C222D]">
                 <button
                   type="button"
                   onClick={() => setEditingSlot(null)}
                   disabled={isSavingCustom}
-                  className="inline-flex h-10 items-center rounded-[6px] border border-[#E5E7EB] bg-white px-4 text-xs font-medium text-[#6B7280] hover:bg-[#F4F6F9] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
+                  className="inline-flex h-9 items-center rounded-[6px] border border-[#E5E7EB] bg-white px-4 text-xs font-medium text-[#666666] hover:bg-[#F4F6F9] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#9BA6B8]"
                 >
                   {t("cancelBtn")}
                 </button>
                 <button
                   type="submit"
                   disabled={isSavingCustom}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-[6px] bg-[#426EFF] px-5 text-xs font-semibold text-white hover:bg-[#3158D9] disabled:opacity-50"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-[#0052FF] px-5 text-xs font-semibold text-white hover:bg-[#003EE0] disabled:opacity-50"
                 >
                   {isSavingCustom && (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
