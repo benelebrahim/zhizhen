@@ -219,311 +219,49 @@ export default function EvidenceAuditTab({
       ? "bg-amber-500"
       : "bg-red-600";
 
-  return (
-    <div className="space-y-4">
-      {/* Compact 4-Card Summary Row */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="flex items-center justify-between text-xs text-[#666666] dark:text-[#9BA6B8]">
-            <span>{t("authenticityScoreLabel")}</span>
-            <span className="font-mono text-[11px] text-[#8C95A6]">
-              {t("overallRiskScoreLabel")}: {session.overall_risk_score}
-            </span>
-          </div>
-          <div className="mt-1.5 flex items-baseline gap-1">
-            <span className="text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
-              {audit.authenticity_score}
-            </span>
-            <span className="text-xs text-[#8C95A6]">{t("outOf100")}</span>
-          </div>
-          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[#F4F6F9] dark:bg-[#2A3342]">
-            <div
-              className={`h-full rounded-full ${authScoreBarCls}`}
-              style={{ width: `${audit.authenticity_score}%` }}
-            />
-          </div>
-        </div>
 
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-red-700 dark:text-red-400">
-              {t("highRiskLabel")}
-            </span>
-            <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
-          </div>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
-            {counts.high_risk}
-          </p>
-          <p className="mt-1 line-clamp-1 text-[11px] text-[#8C95A6]">
-            {t("highRiskDesc")}
-          </p>
-        </div>
-
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-              {t("needsProbingLabel")}
-            </span>
-            <HelpCircle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-          </div>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
-            {counts.needs_probing}
-          </p>
-          <p className="mt-1 line-clamp-1 text-[11px] text-[#8C95A6]">
-            {t("needsProbingDesc")}
-          </p>
-        </div>
-
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-4 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-              {t("verifiedLabel")}
-            </span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          </div>
-          <p className="mt-1.5 text-2xl font-bold tabular-nums text-[#222222] dark:text-[#F0F4F8]">
-            {counts.verified}
-          </p>
-          <p className="mt-1 line-clamp-1 text-[11px] text-[#8C95A6]">
-            {t("verifiedDesc")}
-          </p>
-        </div>
-      </div>
-
-      {/* Executive Audit Summary Bar */}
-      <div className="flex flex-col justify-between gap-3 rounded-lg border border-[#E5E7EB] bg-white p-4 sm:flex-row sm:items-center dark:border-[#2A3342] dark:bg-[#161B22]">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <FileSearch className="h-4 w-4 text-[#0052FF] dark:text-[#7EB0FF]" />
-            <h3 className="text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
-              {t("execSummaryTitle")}
-            </h3>
-          </div>
-          <p
-            dir="auto"
-            className="mt-1.5 text-sm leading-relaxed text-[#666666] dark:text-[#9BA6B8]"
-          >
-            {audit.executive_summary}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={onGoToStudio}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[6px] bg-[#0052FF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#003EE0]"
-        >
-          <span>{t("nextToStudioBtn")}</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      {/* Dense Split-Pane Layout: Left Original Resume | Right Claim Cards */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        {/* Left Pane: Original Resume with Inline Clickable Highlights */}
-        <section className="flex flex-col rounded-lg border border-[#E5E7EB] bg-white xl:col-span-5 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3 dark:border-[#2A3342]">
-            <div>
-              <h3 className="text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
-                {t("resumeSourcePaneTitle")}
-              </h3>
-              <p className="text-xs text-[#8C95A6]">
-                {t("resumeSourcePaneHint")}
-              </p>
-            </div>
-            <span className="rounded bg-[#F4F6F9] px-2 py-0.5 text-[11px] font-medium text-[#666666] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
-              {t("exactMatchStats", {
-                matched: matchedClaimIds.size,
-                total: audit.claims.length,
-              })}
-            </span>
-          </div>
-
-          <div
-            dir="auto"
-            className="max-h-[680px] flex-1 overflow-y-auto whitespace-pre-wrap break-words p-4 text-[13.5px] leading-7 text-[#222222] dark:text-[#E2E8F0]"
-          >
-            {segments.map((seg, idx) => {
-              if (!seg.claim) {
-                return <React.Fragment key={idx}>{seg.text}</React.Fragment>;
-              }
-              const isSelected = seg.claim.id === selectedClaimId;
-              const style = STATUS_STYLE[seg.claim.status];
-              return (
-                <mark
-                  key={`${seg.claim.id}-${idx}`}
-                  ref={(el) => {
-                    if (seg.claim) markRefs.current[seg.claim.id] = el;
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isSelected}
-                  onClick={() => seg.claim && setSelectedClaimId(seg.claim.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      if (seg.claim) setSelectedClaimId(seg.claim.id);
-                    }
-                  }}
-                  className={`cursor-pointer px-0.5 transition-all ${
-                    isSelected ? style.markActive : style.markIdle
-                  }`}
-                >
-                  {seg.text}
-                </mark>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Right Pane: Structured Claim Verification Cards */}
-        <section className="flex flex-col rounded-lg border border-[#E5E7EB] bg-white xl:col-span-7 dark:border-[#2A3342] dark:bg-[#161B22]">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] px-4 py-3 dark:border-[#2A3342]">
-            <h3 className="text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]">
-              {t("claimsPaneTitle", { count: audit.claims.length })}
-            </h3>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                ["all", "high_risk", "needs_probing", "verified"] as const
-              ).map((key) => {
-                const active = filter === key;
-                const count =
-                  key === "all" ? audit.claims.length : counts[key];
-                const label =
-                  key === "all"
-                    ? t("filterAll")
-                    : t(STATUS_STYLE[key].labelKey);
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setFilter(key)}
-                    className={`inline-flex h-7 items-center gap-1 rounded-[5px] border px-2.5 text-xs font-medium transition-colors ${
-                      active
-                        ? "border-[#0052FF] bg-[#F0F5FF] text-[#0052FF] dark:border-[#3B82F6] dark:bg-[#17253B] dark:text-[#8AB8FF]"
-                        : "border-[#E5E7EB] bg-[#F8F9FB] text-[#666666] hover:text-[#222222] dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#9BA6B8]"
-                    }`}
-                  >
-                    <span>{label}</span>
-                    <span className="font-mono text-[11px] opacity-80">
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="max-h-[680px] divide-y divide-[#E5E7EB] overflow-y-auto dark:divide-[#2A3342]">
-            {filteredClaims.map((claim) => {
-              const isSelected = claim.id === selectedClaimId;
-              const style = STATUS_STYLE[claim.status];
-              return (
-                <article
-                  key={claim.id}
-                  onClick={() => setSelectedClaimId(claim.id)}
-                  className={`cursor-pointer p-4 transition-colors ${
-                    isSelected
-                      ? "border-l-[3px] border-l-[#0052FF] bg-[#F0F5FF]/50 dark:bg-[#17253B]/40"
-                      : "hover:bg-[#F8F9FB] dark:hover:bg-[#1C222D]/60"
-                  }`}
-                >
-                  {/* Top Badge Strip */}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`inline-flex items-center rounded border px-2 py-0.5 text-[11px] font-semibold ${style.badgeCls}`}
-                      >
-                        {t(style.labelKey)}
-                      </span>
-                      <span className="inline-flex items-center rounded border border-[#E5E7EB] bg-[#F4F6F9] px-2 py-0.5 text-[11px] font-medium text-[#666666] dark:border-[#2A3342] dark:bg-[#1C222D] dark:text-[#9BA6B8]">
-                        {t(CATEGORY_KEYS[claim.category])}
-                      </span>
-                      {!matchedClaimIds.has(claim.id) && (
-                        <span className="inline-flex items-center rounded border border-dashed border-[#D1D5DB] px-1.5 py-0.5 text-[11px] text-[#8C95A6]">
-                          {t("approxMatchTag")}
-                        </span>
-                      )}
-                    </div>
-                    <span className="font-mono text-[11px] text-[#8C95A6]">
-                      {claim.id}
-                    </span>
-                  </div>
-
-                  {/* Claim Summary */}
-                  <h4
-                    dir="auto"
-                    className="mt-2 text-sm font-semibold text-[#222222] dark:text-[#F0F4F8]"
-                  >
-                    {claim.claim_summary}
-                  </h4>
-
-                  {/* Verbatim Quote */}
-                  <div className="mt-2.5 rounded-[6px] border-l-2 border-[#0052FF] bg-[#F8F9FB] px-3 py-2 text-xs text-[#666666] dark:bg-[#0D1117] dark:text-[#9BA6B8]">
-                    <span className="block text-[11px] font-medium text-[#8C95A6]">
-                      {t("verbatimQuoteLabel")}
-                    </span>
-                    <p dir="auto" className="mt-0.5">
-                      “{claim.verbatim_quote}”
-                    </p>
-                  </div>
-
-                  {/* Engineering Reasoning */}
-                  <div className="mt-2.5">
-                    <span className="text-[11px] font-semibold text-[#666666] dark:text-[#9BA6B8]">
-                      {t("engineeringReasoningLabel")}
-                    </span>
-                    <p
-                      dir="auto"
-                      className="mt-0.5 text-xs leading-relaxed text-[#222222] dark:text-[#D1D9E6]"
-                    >
-                      {claim.reasoning}
-                    </p>
-                  </div>
-
-                  {/* Copyable Interview Question */}
-                  <div
-                    onClick={(e) => e.stopPropagation()}
-                    className="mt-3 flex items-start justify-between gap-3 rounded-[6px] border border-[#E5E7EB] bg-white px-3 py-2.5 dark:border-[#2A3342] dark:bg-[#0D1117]"
-                  >
-                    <div className="min-w-0">
-                      <span className="text-[11px] font-semibold text-[#0052FF] dark:text-[#7EB0FF]">
-                        {t("interviewFollowUpLabel")}
-                      </span>
-                      <p
-                        dir="auto"
-                        className="mt-0.5 text-xs leading-relaxed text-[#222222] dark:text-[#E2E8F0]"
-                      >
-                        {claim.interview_question}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void handleCopy(claim.id, claim.interview_question)
-                      }
-                      className="inline-flex h-7 shrink-0 items-center gap-1 rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2.5 text-[11px] font-medium text-[#666666] hover:bg-[#F0F5FF] hover:text-[#0052FF] dark:border-[#2A3342] dark:bg-[#161B22] dark:text-[#9BA6B8]"
-                    >
-                      {copiedId === claim.id ? (
-                        <>
-                          <Check className="h-3 w-3 text-emerald-600" />
-                          <span>{t("copiedBtn")}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3 w-3" />
-                          <span>{t("copyBtn")}</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      </div>
+  return <div className="zp-audit space-y-4">
+    <div className="zp-score-row">
+      <div className="zp-authenticity"><span>{t("authenticityScoreLabel")}</span><strong>{audit.authenticity_score}{t("outOf100")}</strong>
+        <div className="zp-thin-meter"><div className={authScoreBarCls} style={{width:`${audit.authenticity_score}%`}}/></div></div>
+      <span>{t("overallRiskScoreLabel")} <strong>{session.overall_risk_score}</strong></span>
+      <span>{t("highRiskLabel")} <strong>{counts.high_risk}</strong></span>
+      <span>{t("needsProbingLabel")} <strong>{counts.needs_probing}</strong></span>
+      <span>{t("verifiedLabel")} <strong>{counts.verified}</strong></span>
     </div>
-  );
+    <section className="zp-audit-summary">
+      <h2>{t("execSummaryTitle")}</h2><p dir="auto">{audit.executive_summary}</p>
+      <div className="zp-align-end"><button type="button" className="zp-primary" onClick={onGoToStudio}>{t("nextToStudioBtn")}<ArrowRight/></button></div>
+    </section>
+    <div className="zp-evidence-grid">
+      <section className="zp-card zp-resume-source">
+        <div className="zp-card-heading"><div><h2>{t("resumeSourcePaneTitle")}</h2><p className="zp-meta">{t("resumeSourcePaneHint")}</p></div>
+          <span className="zp-meta">{t("exactMatchStats",{matched:matchedClaimIds.size,total:audit.claims.length})}</span></div>
+        <div dir="auto" className="zp-resume-text">{segments.map((seg,idx)=>{
+          if(!seg.claim)return <React.Fragment key={idx}>{seg.text}</React.Fragment>;
+          const isSelected=seg.claim.id===selectedClaimId;const style=STATUS_STYLE[seg.claim.status];
+          return <mark key={`${seg.claim.id}-${idx}`} ref={el=>{if(seg.claim)markRefs.current[seg.claim.id]=el;}} role="button" tabIndex={0} aria-pressed={isSelected}
+            onClick={()=>seg.claim&&setSelectedClaimId(seg.claim.id)}
+            onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(seg.claim)setSelectedClaimId(seg.claim.id);}}}
+            className={`cursor-pointer px-0.5 transition-colors ${isSelected?style.markActive:style.markIdle}`}>{seg.text}</mark>;
+        })}</div>
+      </section>
+      <section className="zp-card zp-claims">
+        <div className="zp-card-heading"><h2>{t("claimsPaneTitle",{count:audit.claims.length})}</h2>
+          <div className="zp-filter-pills">{(["all","high_risk","needs_probing","verified"] as const).map(key=><button type="button" key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>
+            {key==="all"?t("filterAll"):t(STATUS_STYLE[key].labelKey)} <span>{key==="all"?audit.claims.length:counts[key]}</span>
+          </button>)}</div>
+        </div>
+        <div>{filteredClaims.map(claim=>{const selected=claim.id===selectedClaimId,style=STATUS_STYLE[claim.status];return <article className={`zp-claim ${selected?"is-selected":""}`} key={claim.id}>
+          <div className="zp-claim-meta"><span className={`zp-status ${style.badgeCls}`}>{t(style.labelKey)}</span><span>{t(CATEGORY_KEYS[claim.category])}</span>
+            {!matchedClaimIds.has(claim.id)&&<span>{t("approxMatchTag")}</span>}<span className="zp-claim-id">{claim.id}</span></div>
+          <button type="button" className="zp-claim-title" aria-pressed={selected} onClick={()=>setSelectedClaimId(claim.id)}><bdi>{claim.claim_summary}</bdi></button>
+          <blockquote><span className="zp-meta">{t("verbatimQuoteLabel")}</span><p dir="auto">“{claim.verbatim_quote}”</p></blockquote>
+          <details className="zp-reasoning"><summary><span className="when-closed">{t("showReasoning")}</span><span className="when-open">{t("hideReasoning")}</span></summary><h3>{t("engineeringReasoningLabel")}</h3><p dir="auto">{claim.reasoning}</p></details>
+          <div className="zp-interview-question"><div><h3>{t("interviewFollowUpLabel")}</h3><p dir="auto">{claim.interview_question}</p></div>
+            <button type="button" className="zp-secondary zp-small" onClick={()=>void handleCopy(claim.id,claim.interview_question)}>{copiedId===claim.id?<Check/>:<Copy/>}{t(copiedId===claim.id?"copiedBtn":"copyBtn")}</button></div>
+        </article>;})}</div>
+      </section>
+    </div>
+  </div>;
 }
