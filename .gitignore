@@ -18,6 +18,7 @@ __pycache__/
 # pilot data — never commit real CVs or Zhaopin QQ Group documents
 data/raw_cvs/
 backend/data/
+backend/data/recordings/
 backend/data/sessions.json
 *.pdf
 *.docx

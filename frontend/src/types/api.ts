@@ -37,6 +37,8 @@ export type TelemetryEventType =
   | "screenshot_attempt"
   | "window_shrunk_splitscreen"
   | "screen_share_attempt"
+  | "fullscreen_exited"
+  | "camera_disconnected"
   | "sample_switched";
 
 // ============================================================================
@@ -213,6 +215,8 @@ export interface PhaseEventCounts {
   screenshot_attempt_count: number;
   split_screen_count?: number;
   screen_share_attempt_count?: number;
+  fullscreen_exit_count?: number;
+  camera_disconnect_count?: number;
   samples_switched_count: number;
 }
 
@@ -230,10 +234,21 @@ export interface IntegritySummary {
   screenshot_attempt_count: number;
   split_screen_count?: number;
   screen_share_attempt_count?: number;
+  fullscreen_exit_count?: number;
+  camera_disconnect_count?: number;
   samples_switched_count: number;
   reading_phase_events: PhaseEventCounts;
   answering_phase_events: PhaseEventCounts;
   events: IntegrityEvent[];
+}
+
+export interface RecordingMetadata {
+  available: boolean;
+  filename: string;
+  mime_type: string;
+  size_bytes: number;
+  duration_sec: number;
+  uploaded_at: string;
 }
 
 export interface CandidateTelemetry {
@@ -285,6 +300,7 @@ export interface SessionRecord {
   telemetry: CandidateTelemetry | null;
   integrity_events: IntegrityEvent[];
   integrity_summary: IntegritySummary | null;
+  recording?: RecordingMetadata | null;
   evaluation_result: TaskEvaluationResponse | null;
   created_at: string;
   updated_at: string;
@@ -400,4 +416,8 @@ export interface CandidateSubmitRequest {
 
 export interface CandidateSubmitResponse {
   submitted: true;
+}
+
+export interface CandidateRecordingUploadResponse {
+  uploaded: true;
 }

@@ -23,11 +23,13 @@ export interface ProctoringMonitorHandle {
   latestAlert: CandidateAlert | null;
   alerts: CandidateAlert[];
   isPrivacyShieldActive: boolean;
+  isFullscreen: boolean;
   dismissPrivacyShieldIfFocused: () => void;
   dismissWarning: () => void;
   trackInputChange: (fieldId: string, nextValue: string) => void;
   resetInputBaseline: (fieldId?: string, value?: string) => void;
   handleProtectedContextMenu: (e: React.MouseEvent) => void;
+  reportCameraDisconnected: (reason?: string) => void;
   localTabSwitchCount: number;
   localPasteAttemptCount: number;
   localScreenshotAttemptCount: number;
@@ -96,6 +98,10 @@ function warningKeyForEvent(eventType: TelemetryEventType): MessageKey {
     case "paste_attempt":
     case "abnormal_text_burst":
       return "warnPasteBlocked";
+    case "fullscreen_exited":
+      return "warnFullscreenExited";
+    case "camera_disconnected":
+      return "warnCameraDisconnected";
     default:
       return "warnShortcutDetected";
   }
@@ -114,6 +120,9 @@ export function useProctoringMonitor({
   const [alerts, setAlerts] = useState<CandidateAlert[]>([]);
   const [latestAlert, setLatestAlert] = useState<CandidateAlert | null>(null);
   const [isPrivacyShieldActive, setIsPrivacyShieldActive] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    typeof document !== "undefined" ? Boolean(document.fullscreenElement) : true
+  );
   const [localTabSwitchCount, setLocalTabSwitchCount] = useState(0);
   const [localPasteAttemptCount, setLocalPasteAttemptCount] = useState(0);
   const [localScreenshotAttemptCount, setLocalScreenshotAttemptCount] =
@@ -431,6 +440,25 @@ export function useProctoringMonitor({
       recordScreenshotAttempt("window.print");
     };
 
+    const handleFullscreenChange = () => {
+      const nowFs = Boolean(document.fullscreenElement);
+      setIsFullscreen(nowFs);
+      if (!nowFs && enabledRef.current) {
+        const now = Date.now();
+        const sent = emitEvent("fullscreen_exited", {
+          detail: "Candidate exited fullscreen mode",
+          preferBeacon: true,
+          dedupeWindowMs: 500,
+        });
+        if (sent) {
+          pushCandidateAlert("fullscreen_exited", now);
+        }
+      }
+    };
+
+    // Sync initial fullscreen state on activation
+    setIsFullscreen(Boolean(document.fullscreenElement));
+
     const handleCopy = (e: ClipboardEvent) => {
       if (!enabledRef.current) return;
       e.preventDefault();
@@ -627,6 +655,7 @@ export function useProctoringMonitor({
     checkSplitScreenResize();
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
     window.addEventListener("blur", handleWindowBlur);
     window.addEventListener("focus", handleWindowFocus);
     window.addEventListener("pagehide", handlePageHide);
@@ -640,6 +669,7 @@ export function useProctoringMonitor({
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
       window.removeEventListener("blur", handleWindowBlur);
       window.removeEventListener("focus", handleWindowFocus);
       window.removeEventListener("pagehide", handlePageHide);
@@ -667,6 +697,24 @@ export function useProctoringMonitor({
       const sent = emitEvent("context_menu", { dedupeWindowMs: 400 });
       if (sent) {
         pushCandidateAlert("context_menu", now);
+      }
+    },
+    [emitEvent, pushCandidateAlert]
+  );
+
+  const reportCameraDisconnected = useCallback(
+    (reason?: string) => {
+      if (!enabledRef.current) return;
+      const now = Date.now();
+      const sent = emitEvent("camera_disconnected", {
+        detail: reason || "Camera disconnected mid-assessment",
+        preferBeacon: true,
+        dedupeWindowMs: 1500,
+      });
+      if (sent) {
+        pushCandidateAlert("camera_disconnected", now);
+      } else {
+        setActiveWarningKey("warnCameraDisconnected");
       }
     },
     [emitEvent, pushCandidateAlert]
@@ -721,11 +769,13 @@ export function useProctoringMonitor({
     latestAlert,
     alerts,
     isPrivacyShieldActive,
+    isFullscreen,
     dismissPrivacyShieldIfFocused,
     dismissWarning,
     trackInputChange,
     resetInputBaseline,
     handleProtectedContextMenu,
+    reportCameraDisconnected,
     localTabSwitchCount,
     localPasteAttemptCount,
     localScreenshotAttemptCount,

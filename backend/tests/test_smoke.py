@@ -1168,6 +1168,184 @@ def test_candidate_alerts_returned_across_phases_without_leaking_recruiter_risk(
     assert integ["split_screen_count"] == 1
 
 
+def test_candidate_recording_upload_recruiter_playback_and_strict_candidate_boundary() -> None:
+    """Valid .webm upload populates recruiter metadata & streams 200 OK, stays hidden from candidate, rejects invalid MIME & 409 post-completion."""
+    session_id = _create_and_publish_session("zh")
+    client.post(f"/api/sessions/{session_id}/candidate/begin")
+    client.post(f"/api/sessions/{session_id}/candidate/start-answering")
+
+    # 1. Before upload, recruiter playback returns 404
+    missing_resp = client.get(f"/api/sessions/{session_id}/recruiter/recording")
+    assert missing_resp.status_code == 404
+
+    # 2. Invalid MIME type is rejected with 400
+    bad_mime = client.post(
+        f"/api/sessions/{session_id}/candidate/recording",
+        data={"duration_sec": "10", "mime_type": "text/plain", "lang": "en"},
+        files={"recording_file": ("notes.txt", b"not-a-video", "text/plain")},
+    )
+    assert bad_mime.status_code == 400
+
+    # 3. Upload valid .webm recording
+    sample_webm_bytes = b"\x1a\x45\xdf\xa3" + (b"\x00\x01\x02\x03" * 256)
+    upload_resp = client.post(
+        f"/api/sessions/{session_id}/candidate/recording",
+        data={
+            "duration_sec": "142",
+            "mime_type": "video/webm;codecs=vp9",
+            "lang": "zh",
+        },
+        files={"recording_file": ("recording.webm", sample_webm_bytes, "video/webm")},
+    )
+    assert upload_resp.status_code == 200
+    assert upload_resp.json() == {"uploaded": True}
+    assert "recruiter" not in upload_resp.text
+    assert "integrity_risk" not in upload_resp.text
+
+    # 4. Recruiter session exposes full recording metadata
+    rec_json = client.get(f"/api/sessions/{session_id}/recruiter").json()
+    rec_meta = rec_json["recording"]
+    assert rec_meta is not None
+    assert rec_meta["available"] is True
+    assert rec_meta["filename"] == f"{session_id}.webm"
+    assert rec_meta["mime_type"] == "video/webm"
+    assert rec_meta["size_bytes"] == len(sample_webm_bytes)
+    assert rec_meta["duration_sec"] == 142
+    assert rec_meta["uploaded_at"]
+
+    # 5. Recruiter playback endpoint streams 200 OK with matching content
+    stream_resp = client.get(f"/api/sessions/{session_id}/recruiter/recording")
+    assert stream_resp.status_code == 200
+    assert stream_resp.headers["content-type"].startswith("video/webm")
+    assert stream_resp.content == sample_webm_bytes
+
+    # 6. Candidate endpoint MUST NOT expose recording metadata or URL while active
+    cand_active = client.get(f"/api/sessions/{session_id}/candidate")
+    assert cand_active.status_code == 200
+    assert "recording" not in cand_active.json()
+    assert f"{session_id}.webm" not in cand_active.text
+    assert "recruiter/recording" not in cand_active.text
+
+    # 7. Complete submission, verify candidate receipt still hides recording, and duplicate upload returns 409
+    mock_eval = {
+        "task_score": 84,
+        "combined_trust_score": 62,
+        "recommendation": "proceed_with_caution",
+        "recommendation_label": "谨慎复核面试",
+        "strengths": ["Clear remediation"],
+        "gaps_and_red_flags": ["Needs follow-up"],
+        "rubric_breakdown": [{"criterion": "Accuracy", "score": 84, "comment": "Good"}],
+        "hiring_manager_verdict": "Solid practical output.",
+        "follow_up_questions": ["Walk through lock contention."],
+    }
+    with patch(
+        "backend.services.deepseek_service._call_deepseek_json",
+        new=AsyncMock(return_value=mock_eval),
+    ):
+        sub_resp = client.post(
+            f"/api/sessions/{session_id}/candidate/submit",
+            json={
+                "task_format": "code_edit",
+                "candidate_answer": "def deduct(conn, item_id, qty):\n    return True\n",
+                "elapsed_sec": 120,
+                "lang": "zh",
+            },
+        )
+    assert sub_resp.status_code == 200
+
+    cand_done = client.get(f"/api/sessions/{session_id}/candidate")
+    assert cand_done.status_code == 200
+    assert set(cand_done.json().keys()) == {"session_id", "status", "target_role"}
+    assert "recording" not in cand_done.text
+
+    dup_upload = client.post(
+        f"/api/sessions/{session_id}/candidate/recording",
+        data={"duration_sec": "10", "mime_type": "video/webm"},
+        files={"recording_file": ("recording.webm", sample_webm_bytes, "video/webm")},
+    )
+    assert dup_upload.status_code == 409
+
+
+def test_fullscreen_exited_and_camera_disconnected_telemetry_escalation() -> None:
+    """fullscreen_exited (1x -> suspicious, 2x -> high_risk) and camera_disconnected (1x -> high_risk) update integrity_summary accurately."""
+    # Part A: Fullscreen exit escalation (1 -> suspicious, 2 -> high_risk)
+    sess_fs = _create_and_publish_session("en")
+    client.post(f"/api/sessions/{sess_fs}/candidate/begin")
+
+    r1 = client.post(
+        f"/api/sessions/{sess_fs}/candidate/telemetry",
+        json={
+            "event_type": "fullscreen_exited",
+            "phase": "reading",
+            "sample_slot": 0,
+            "client_ts_ms": 1700000301000,
+            "detail": "Candidate exited fullscreen mode",
+        },
+    )
+    assert r1.status_code == 200
+    rec1 = client.get(f"/api/sessions/{sess_fs}/recruiter").json()["integrity_summary"]
+    assert rec1["fullscreen_exit_count"] == 1
+    assert rec1["camera_disconnect_count"] == 0
+    assert rec1["reading_phase_events"]["fullscreen_exit_count"] == 1
+    assert rec1["integrity_risk"] == "suspicious"
+
+    client.post(f"/api/sessions/{sess_fs}/candidate/start-answering")
+    r2 = client.post(
+        f"/api/sessions/{sess_fs}/candidate/telemetry",
+        json={
+            "event_type": "fullscreen_exited",
+            "phase": "answering",
+            "sample_slot": 0,
+            "client_ts_ms": 1700000320000,
+            "detail": "Candidate exited fullscreen mode again",
+        },
+    )
+    assert r2.status_code == 200
+    rec2 = client.get(f"/api/sessions/{sess_fs}/recruiter").json()["integrity_summary"]
+    assert rec2["fullscreen_exit_count"] == 2
+    assert rec2["answering_phase_events"]["fullscreen_exit_count"] == 1
+    assert rec2["integrity_risk"] == "high_risk"
+
+    # Candidate endpoint surfaces sanitized alerts without risk score
+    cand_fs = client.get(f"/api/sessions/{sess_fs}/candidate")
+    assert cand_fs.status_code == 200
+    assert [(a["event_type"], a["phase"]) for a in cand_fs.json()["candidate_alerts"]] == [
+        ("fullscreen_exited", "reading"),
+        ("fullscreen_exited", "answering"),
+    ]
+    assert "integrity_risk" not in cand_fs.text
+    assert "high_risk" not in cand_fs.text
+
+    # Part B: Single camera_disconnected immediately escalates to high_risk
+    sess_cam = _create_and_publish_session("zh")
+    client.post(f"/api/sessions/{sess_cam}/candidate/begin")
+    client.post(f"/api/sessions/{sess_cam}/candidate/start-answering")
+
+    r_cam = client.post(
+        f"/api/sessions/{sess_cam}/candidate/telemetry",
+        json={
+            "event_type": "camera_disconnected",
+            "phase": "answering",
+            "sample_slot": 0,
+            "client_ts_ms": 1700000401000,
+            "detail": "Camera video track ended",
+        },
+    )
+    assert r_cam.status_code == 200
+    rec_cam = client.get(f"/api/sessions/{sess_cam}/recruiter").json()["integrity_summary"]
+    assert rec_cam["camera_disconnect_count"] == 1
+    assert rec_cam["fullscreen_exit_count"] == 0
+    assert rec_cam["answering_phase_events"]["camera_disconnect_count"] == 1
+    assert rec_cam["integrity_risk"] == "high_risk"
+
+    cand_cam = client.get(f"/api/sessions/{sess_cam}/candidate")
+    assert cand_cam.status_code == 200
+    assert [(a["event_type"], a["phase"]) for a in cand_cam.json()["candidate_alerts"]] == [
+        ("camera_disconnected", "answering"),
+    ]
+    assert "high_risk" not in cand_cam.text
+
+
 @pytest.mark.skipif(
     os.getenv("RUN_LIVE_DEEPSEEK_TEST") != "1",
     reason="Set RUN_LIVE_DEEPSEEK_TEST=1 to run live DeepSeek API test",
