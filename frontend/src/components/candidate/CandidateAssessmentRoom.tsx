@@ -18,14 +18,19 @@ import {
   ChevronDown,
   Clock,
   Code2,
+  Download,
   Eye,
   EyeOff,
+  FileArchive,
+  FileCode,
   FileText,
+  Image as ImageIcon,
   Layers,
   Loader2,
   Lock,
   Maximize2,
   Moon,
+  Paperclip,
   Play,
   RotateCcw,
   Send,
@@ -39,6 +44,7 @@ import {
 } from "lucide-react";
 import CandidateCameraOverlay from "@/components/CandidateCameraOverlay";
 import PortalHeader from "@/components/PortalHeader";
+import ZhiZhenLogo from "@/components/ZhiZhenLogo";
 import { useProctoringMonitor } from "@/hooks/useProctoringMonitor";
 import { localizeError, useLanguage, type Translator } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/messages";
@@ -46,17 +52,20 @@ import { useTheme } from "@/lib/theme";
 import {
   beginCandidateAssessment,
   fetchCandidateSession,
+  getCandidateAttachmentUrl,
   nextCandidateSample,
   startCandidateAnswering,
   submitCandidateAssessment,
   uploadCandidateRecording,
 } from "@/lib/api";
 import type {
+  AttachmentKind,
   CandidateActiveSessionResponse,
   CandidateAlert,
   CandidateSessionResponse,
   TaskFormat,
   TelemetryEventType,
+  WorkSampleAttachment,
 } from "@/types/api";
 
 interface CandidateAssessmentRoomProps {
@@ -76,6 +85,241 @@ const FORMAT_BADGE_KEY: Record<TaskFormat, MessageKey> = {
   structured_qa: "formatStructuredQa",
   code_edit: "formatCodeEdit",
 };
+
+function formatAttachmentBytes(bytes: number): string {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function CandidateAttachmentIcon({ kind }: { kind: AttachmentKind }) {
+  if (kind === "image") return <ImageIcon className="h-4 w-4 shrink-0" />;
+  if (kind === "pdf" || kind === "document")
+    return <FileText className="h-4 w-4 shrink-0" />;
+  if (kind === "data") return <FileCode className="h-4 w-4 shrink-0" />;
+  if (kind === "archive") return <FileArchive className="h-4 w-4 shrink-0" />;
+  return <Paperclip className="h-4 w-4 shrink-0" />;
+}
+
+function CandidateAttachmentsPanel({
+  sessionId,
+  attachments,
+  t,
+  compact = false,
+}: {
+  sessionId: string;
+  attachments?: WorkSampleAttachment[];
+  t: Translator;
+  compact?: boolean;
+}) {
+  const [expandedPdfs, setExpandedPdfs] = useState<Record<string, boolean>>({});
+  const [lightboxImage, setLightboxImage] = useState<{
+    url: string;
+    filename: string;
+  } | null>(null);
+
+  if (!attachments || attachments.length === 0) return null;
+
+  const images = attachments.filter((a) => a.kind === "image");
+  const pdfs = attachments.filter((a) => a.kind === "pdf");
+  const others = attachments.filter(
+    (a) => a.kind !== "image" && a.kind !== "pdf"
+  );
+
+  return (
+    <section
+      className={
+        compact
+          ? "mt-4 border-t border-[#E5E7EB] pt-4 dark:border-[#2A333E]"
+          : "rounded-lg border border-[#CCD8FF] bg-[#F8FAFF] p-5 dark:border-[#2A333E] dark:bg-[#121C2E]"
+      }
+    >
+      <div className="flex items-center gap-2 text-xs font-semibold text-[#426EFF]">
+        <Paperclip className="h-4 w-4 shrink-0" />
+        <span>
+          {t("candidateAttachmentsTitle", { count: attachments.length })}
+        </span>
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
+        {t("candidateAttachmentsHint")}
+      </p>
+
+      {images.length > 0 && (
+        <div
+          className={`mt-3 grid gap-2.5 ${
+            compact ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-3"
+          }`}
+        >
+          {images.map((att) => {
+            const url = getCandidateAttachmentUrl(sessionId, att.attachment_id);
+            return (
+              <button
+                key={att.attachment_id}
+                type="button"
+                onClick={() =>
+                  setLightboxImage({ url, filename: att.filename })
+                }
+                className="group overflow-hidden rounded-[6px] border border-[#E5E7EB] bg-white text-left transition-colors hover:border-[#426EFF] dark:border-[#2A333E] dark:bg-[#0F141A]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={url}
+                  alt={att.filename}
+                  className="h-28 w-full object-cover transition-transform group-hover:scale-[1.03]"
+                />
+                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px]">
+                  <span className="truncate font-medium text-[#1F2937] dark:text-[#F3F4F6]">
+                    {att.filename}
+                  </span>
+                  <span className="shrink-0 font-mono text-[#9CA3AF]">
+                    {formatAttachmentBytes(att.size_bytes)}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {pdfs.length > 0 && (
+        <div className="mt-3 space-y-2.5">
+          {pdfs.map((att) => {
+            const inlineUrl = getCandidateAttachmentUrl(
+              sessionId,
+              att.attachment_id,
+              false
+            );
+            const downloadUrl = getCandidateAttachmentUrl(
+              sessionId,
+              att.attachment_id,
+              true
+            );
+            const isOpen = expandedPdfs[att.attachment_id] ?? true;
+            return (
+              <div
+                key={att.attachment_id}
+                className="overflow-hidden rounded-[6px] border border-[#E5E7EB] bg-white dark:border-[#2A333E] dark:bg-[#0F141A]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <div className="flex min-w-0 items-center gap-2 text-xs text-[#1F2937] dark:text-[#F3F4F6]">
+                    <FileText className="h-4 w-4 shrink-0 text-[#426EFF]" />
+                    <span className="truncate font-medium">{att.filename}</span>
+                    <span className="shrink-0 font-mono text-[11px] text-[#9CA3AF]">
+                      {formatAttachmentBytes(att.size_bytes)}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedPdfs((prev) => ({
+                          ...prev,
+                          [att.attachment_id]: !isOpen,
+                        }))
+                      }
+                      className="inline-flex h-7 items-center rounded border border-[#CCD8FF] bg-[#EFF3FF] px-2.5 text-xs font-medium text-[#426EFF] hover:bg-[#E1EAFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#7FA2FF]"
+                    >
+                      {t(
+                        isOpen
+                          ? "candidatePdfCollapseBtn"
+                          : "candidatePdfExpandBtn"
+                      )}
+                    </button>
+                    <a
+                      href={downloadUrl}
+                      download={att.filename}
+                      className="inline-flex h-7 items-center gap-1 rounded border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#6B7280] hover:border-[#426EFF] hover:text-[#426EFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
+                    >
+                      <Download className="h-3 w-3" />
+                      <span>{t("attachmentsDownloadBtn")}</span>
+                    </a>
+                  </div>
+                </div>
+                {isOpen && (
+                  <iframe
+                    title={att.filename}
+                    src={inlineUrl}
+                    className="h-[380px] w-full border-t border-[#E5E7EB] bg-white dark:border-[#2A333E]"
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {others.length > 0 && (
+        <div className="mt-3 space-y-1.5">
+          {others.map((att) => {
+            const downloadUrl = getCandidateAttachmentUrl(
+              sessionId,
+              att.attachment_id,
+              true
+            );
+            return (
+              <div
+                key={att.attachment_id}
+                className="flex items-center justify-between gap-2 rounded-[6px] border border-[#E5E7EB] bg-white px-3 py-2 text-xs dark:border-[#2A333E] dark:bg-[#0F141A]"
+              >
+                <div className="flex min-w-0 items-center gap-2 text-[#1F2937] dark:text-[#F3F4F6]">
+                  <span className="text-[#426EFF]">
+                    <CandidateAttachmentIcon kind={att.kind} />
+                  </span>
+                  <span className="truncate font-medium">{att.filename}</span>
+                  <span className="shrink-0 font-mono text-[11px] text-[#9CA3AF]">
+                    {formatAttachmentBytes(att.size_bytes)}
+                  </span>
+                </div>
+                <a
+                  href={downloadUrl}
+                  download={att.filename}
+                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded border border-[#CCD8FF] bg-[#EFF3FF] px-2.5 text-xs font-medium text-[#426EFF] hover:bg-[#E1EAFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#7FA2FF]"
+                >
+                  <Download className="h-3 w-3" />
+                  <span>{t("attachmentsDownloadBtn")}</span>
+                </a>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLightboxImage(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-lg border border-[#2A333E] bg-white p-3 shadow-2xl dark:bg-[#1A2027]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2 flex items-center justify-between gap-4">
+              <span className="truncate text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+                {lightboxImage.filename}
+              </span>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="inline-flex h-7 items-center gap-1 rounded border border-[#E5E7EB] px-2.5 text-xs text-[#6B7280] hover:bg-[#F4F6F9] dark:border-[#2A333E] dark:text-[#9AA5B1]"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>{t("candidateCloseLightboxBtn")}</span>
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightboxImage.url}
+              alt={lightboxImage.filename}
+              className="max-h-[78vh] max-w-full rounded object-contain"
+            />
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
 
 function isHighSeverityCandidateEvent(evType: TelemetryEventType): boolean {
   return (
@@ -1084,29 +1328,28 @@ export default function CandidateAssessmentRoom({
     return (
       <div className="zp-candidate candidate-assessment-shell">
         <PrintBlockedAssessmentNotice />
-        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0F141A]">
-          <PortalHeader
-            portal="candidate"
-            candidateRoleTitle={session.target_role}
-          />
-          <main className="zp-candidate-receipt-main p-4">
-            <div className="zp-candidate-receipt w-full rounded-lg border border-[#E5E7EB] bg-white p-6 dark:border-[#2A333E] dark:bg-[#1A2027]">
-              <div className="zp-receipt-check text-emerald-600">
+        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F6F8FB] dark:bg-[#0B0F17]">
+          <PortalHeader portal="candidate" />
+          <main className="flex flex-1 items-center justify-center p-5">
+            <div className="w-full max-w-lg rounded-xl border border-slate-200/90 bg-white p-9 text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-[#263145] dark:bg-[#131924]">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
 
               {session.target_role && (
-                <p className="mt-3 text-xs font-medium text-[#426EFF] dark:text-[#426EFF]">
+                <p className="mt-4 text-[13.5px] font-medium text-slate-500 dark:text-slate-400">
                   {t("roleHeaderPrefix")}
-                  <bdi>{session.target_role}</bdi>
+                  <span className="font-semibold text-slate-800 dark:text-slate-200">
+                    <bdi>{session.target_role}</bdi>
+                  </span>
                 </p>
               )}
 
-              <h1 className="mt-1.5 text-lg font-bold text-[#1F2937] dark:text-[#F3F4F6]">
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
                 {t("receiptTitle")}
               </h1>
 
-              <p className="mt-3 text-sm leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
+              <p className="mt-3 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
                 {t("receiptBody")}
               </p>
             </div>
@@ -1125,225 +1368,199 @@ export default function CandidateAssessmentRoom({
       Math.min(3, session.total_samples || 3)
     );
     const lobbySwitches = Math.max(0, lobbyTotalSamples - 1);
+    const rulesList = [
+      {
+        title:
+          lobbyTotalSamples === 1
+            ? t("lobbyRule1SingleTitle")
+            : t("lobbyRule1Title", {
+                total: lobbyTotalSamples,
+                switches: lobbySwitches,
+              }),
+        desc:
+          lobbyTotalSamples === 1
+            ? t("lobbyRule1SingleDesc")
+            : t("lobbyRule1Desc", {
+                total: lobbyTotalSamples,
+                switches: lobbySwitches,
+              }),
+      },
+      { title: t("lobbyRule2Title"), desc: t("lobbyRule2Desc") },
+      { title: t("lobbyRule3Title"), desc: t("lobbyRule3Desc") },
+      { title: t("lobbyRule4Title"), desc: t("lobbyRule4Desc") },
+      { title: t("lobbyRule5Title"), desc: t("lobbyRule5Desc") },
+    ];
+
     return (
-      <div className="zp-candidate candidate-assessment-shell">
+      <div className="candidate-assessment-shell">
         <PrintBlockedAssessmentNotice />
-        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0F141A]">
-          <PortalHeader
-            portal="candidate"
-            candidateRoleTitle={session.target_role}
-          />
+        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F6F8FB] dark:bg-[#0B0F17]">
+          <PortalHeader portal="candidate" />
 
-        <main className="zp-candidate-lobby mx-auto flex w-full max-w-3xl flex-col px-4 py-6">
-          <section className="rounded-lg border border-[#E5E7EB] bg-white p-6 sm:p-8 dark:border-[#2A333E] dark:bg-[#1A2027]">
-            <div className="border-b border-[#E5E7EB] pb-5 dark:border-[#2A333E]">
-              <span className="inline-flex items-center gap-1.5 rounded border border-[#CCD8FF] bg-[#EFF3FF] px-2.5 py-0.5 text-xs font-semibold text-[#426EFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#426EFF]">
-                <Clock className="h-3.5 w-3.5" />
-                <span>{t("lobbyBadge")}</span>
-              </span>
+          <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10">
+            <section className="rounded-xl border border-slate-200/90 bg-white p-7 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-9 dark:border-[#263145] dark:bg-[#131924]">
+              <div className="border-b border-slate-100 pb-6 dark:border-[#263145]">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[13.5px] font-medium text-[#426EFF] dark:text-[#60A5FA]">
+                      {t("roleHeaderPrefix")}
+                      <bdi>{session.target_role}</bdi>
+                    </p>
+                    <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                      {t("lobbyTitle")}
+                    </h1>
+                  </div>
+                  <ZhiZhenLogo variant="mark" size="lg" className="hidden sm:block" />
+                </div>
 
-              <h1 className="mt-3 text-xl font-bold text-[#1F2937] dark:text-[#F3F4F6]">
-                {t("lobbyTitle")}
-              </h1>
-              <p className="mt-1 text-xs font-medium text-[#426EFF] dark:text-[#426EFF]">
-                {t("roleHeaderPrefix")}
-                <bdi>{session.target_role}</bdi>
-              </p>
-              <p className="mt-2.5 text-sm text-[#6B7280] dark:text-[#9AA5B1]">
-                {t("lobbyGreeting", { name: session.candidate_name })}
-              </p>
-            </div>
+                <p className="mt-3 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+                  {t("lobbyGreeting", { name: session.candidate_name })}
+                </p>
+              </div>
 
-            {actionError && (
+              {actionError && (
+                <div
+                  role="alert"
+                  className="mt-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{localizeError(actionError, t)}</span>
+                </div>
+              )}
+
+              {/* Clean, Scannable Numbered Guidelines List */}
+              <ol className="mt-6 space-y-4">
+                {rulesList.map((rule, idx) => (
+                  <li key={idx} className="flex items-start gap-3.5">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      {idx + 1}
+                    </span>
+                    <div>
+                      <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+                        {rule.title}
+                      </h2>
+                      <p className="mt-0.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                        {rule.desc}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              {/* Required Pre-Start Camera Readiness Check Card */}
               <div
-                role="alert"
-                className="mt-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                data-testid="lobby-camera-check"
+                className="mt-7 rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 dark:border-[#263145] dark:bg-[#0B0F17]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{localizeError(actionError, t)}</span>
-              </div>
-            )}
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <Camera className="h-4 w-4 shrink-0 text-[#426EFF] dark:text-[#60A5FA]" />
+                      <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
+                        {t("lobbyCameraTitle")}
+                      </h2>
+                      {cameraStatus === "ready" && (
+                        <span
+                          data-testid="camera-ready-badge"
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          <span>{t("cameraReadyBadge")}</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                      {t("lobbyCameraDesc")}
+                    </p>
 
-            {/* 4 Scannable Rules Grid */}
-            <div className="zp-candidate-rules mt-5">
-              <div className="rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 dark:border-[#2A333E] dark:bg-[#0F141A]">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
-                  <Layers className="h-4 w-4 shrink-0 text-[#426EFF] dark:text-[#426EFF]" />
-                  <span>
-                    1.{" "}
-                    {lobbyTotalSamples === 1
-                      ? t("lobbyRule1SingleTitle")
-                      : t("lobbyRule1Title", {
-                          total: lobbyTotalSamples,
-                          switches: lobbySwitches,
-                        })}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
-                  {lobbyTotalSamples === 1
-                    ? t("lobbyRule1SingleDesc")
-                    : t("lobbyRule1Desc", {
-                        total: lobbyTotalSamples,
-                        switches: lobbySwitches,
-                      })}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 dark:border-[#2A333E] dark:bg-[#0F141A]">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
-                  <Clock className="h-4 w-4 shrink-0 text-[#426EFF] dark:text-[#426EFF]" />
-                  <span>2. {t("lobbyRule2Title")}</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
-                  {t("lobbyRule2Desc")}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 dark:border-[#2A333E] dark:bg-[#0F141A]">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
-                  <Play className="h-4 w-4 shrink-0 text-[#426EFF] dark:text-[#426EFF]" />
-                  <span>3. {t("lobbyRule3Title")}</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
-                  {t("lobbyRule3Desc")}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-[#CCD8FF] bg-[#EFF3FF]/70 p-4 dark:border-[#2A333E] dark:bg-[#1A2027]/60">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
-
-                  <span>4. {t("lobbyRule4Title")}</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
-                  {t("lobbyRule4Desc")}
-                </p>
-              </div>
-
-              <div className="rounded-lg border border-[#BBD2FF] bg-[#F0F5FF]/70 p-4 sm:col-span-2 dark:border-[#2B436E] dark:bg-[#17253B]/60">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
-                  <Video className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
-                  <span>5. {t("lobbyRule5Title")}</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
-                  {t("lobbyRule5Desc")}
-                </p>
-              </div>
-            </div>
-
-            {/* Required Pre-Start Camera Readiness Check Card */}
-            <div
-              data-testid="lobby-camera-check"
-              className="mt-5 rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-4 sm:p-5 dark:border-[#2A3342] dark:bg-[#0D1117]"
-            >
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Camera className="h-4 w-4 shrink-0 text-[#0052FF] dark:text-[#7EB0FF]" />
-                    <h2 className="text-xs font-semibold text-[#222222] dark:text-[#F0F4F8]">
-                      {t("lobbyCameraTitle")}
-                    </h2>
-                    {cameraStatus === "ready" && (
-                      <span
-                        data-testid="camera-ready-badge"
-                        className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                    {cameraStatus === "error" && cameraErrorKey && (
+                      <div
+                        role="alert"
+                        data-testid="camera-error-alert"
+                        className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-[13.5px] text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
                       >
-                        <CheckCircle2 className="h-3 w-3" />
-                        <span>{t("cameraReadyBadge")}</span>
-                      </span>
+                        <VideoOff className="mt-0.5 h-4 w-4 shrink-0" />
+                        <span>{t(cameraErrorKey)}</span>
+                      </div>
+                    )}
+
+                    {cameraStatus !== "ready" && (
+                      <div className="mt-3.5">
+                        <button
+                          type="button"
+                          onClick={() => void handleEnableCamera()}
+                          disabled={cameraStatus === "checking"}
+                          data-testid="enable-camera-btn"
+                          className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-100 dark:hover:bg-[#192130]"
+                        >
+                          {cameraStatus === "checking" ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <Camera className="h-4 w-4 text-[#426EFF] dark:text-[#60A5FA]" />
+                          )}
+                          <span>
+                            {t(
+                              cameraStatus === "checking"
+                                ? "enablingCameraBtn"
+                                : cameraStatus === "error"
+                                ? "retryCameraBtn"
+                                : "enableCameraBtn"
+                            )}
+                          </span>
+                        </button>
+                      </div>
                     )}
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#666666] dark:text-[#9BA6B8]">
-                    {t("lobbyCameraDesc")}
-                  </p>
 
-                  {cameraStatus === "error" && cameraErrorKey && (
-                    <div
-                      role="alert"
-                      data-testid="camera-error-alert"
-                      className="mt-2.5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
-                    >
-                      <VideoOff className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                      <span>{t(cameraErrorKey)}</span>
-                    </div>
-                  )}
-
-                  {cameraStatus !== "ready" && (
-                    <div className="mt-3">
-                      <button
-                        type="button"
-                        onClick={() => void handleEnableCamera()}
-                        disabled={cameraStatus === "checking"}
-                        data-testid="enable-camera-btn"
-                        className="inline-flex h-9 items-center gap-2 rounded-[6px] border border-[#0052FF] bg-white px-4 text-xs font-semibold text-[#0052FF] transition-colors hover:bg-[#F0F5FF] disabled:opacity-60 dark:border-[#3B82F6] dark:bg-[#161B22] dark:text-[#8AB8FF] dark:hover:bg-[#17253B]"
-                      >
-                        {cameraStatus === "checking" ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Camera className="h-3.5 w-3.5" />
-                        )}
-                        <span>
-                          {t(
-                            cameraStatus === "checking"
-                              ? "enablingCameraBtn"
-                              : cameraStatus === "error"
-                              ? "retryCameraBtn"
-                              : "enableCameraBtn"
-                          )}
-                        </span>
-                      </button>
+                  {/* Compact Live Mirrored Lobby Preview */}
+                  {cameraStatus === "ready" && cameraStream && (
+                    <div className="relative h-[112px] w-[184px] shrink-0 overflow-hidden rounded-lg border border-emerald-400/70 bg-slate-950 shadow-sm">
+                      <video
+                        ref={lobbyVideoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        style={{ transform: "scaleX(-1)" }}
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        <span>{t("cameraReadyBadge")}</span>
+                      </span>
                     </div>
                   )}
                 </div>
-
-                {/* Compact Live Mirrored Lobby Preview */}
-                {cameraStatus === "ready" && cameraStream && (
-                  <div className="relative h-[108px] w-[176px] shrink-0 overflow-hidden rounded-[8px] border border-emerald-400/70 bg-slate-950 shadow-sm">
-                    <video
-                      ref={lobbyVideoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      style={{ transform: "scaleX(-1)" }}
-                      className="h-full w-full object-cover"
-                    />
-                    <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                      <span>{t("cameraReadyBadge")}</span>
-                    </span>
-                  </div>
-                )}
               </div>
-            </div>
 
-            <div className="mt-6 flex flex-col items-stretch justify-between gap-3 border-t border-[#E5E7EB] pt-5 sm:flex-row sm:items-center dark:border-[#2A3342]">
-              <p className="text-xs text-[#666666] dark:text-[#9BA6B8]">
-                {cameraStatus === "ready"
-                  ? t("cameraReadyBadge")
-                  : t("cameraNotReadyHint")}
-              </p>
-              <button
-                type="button"
-                onClick={() => void handleBeginFromLobby()}
-                disabled={isBeginning || cameraStatus !== "ready"}
-                data-testid="begin-assessment-btn"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[6px] bg-[#0052FF] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#003EE0] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-              >
-                {isBeginning ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ArrowRight className="h-4 w-4" />
-                )}
-                <span>
-                  {t(
-                    isBeginning
-                      ? "beginningAssessmentBtn"
-                      : "beginAssessmentBtn"
+              <div className="mt-7 flex flex-col items-stretch justify-between gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center dark:border-[#263145]">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {cameraStatus === "ready"
+                    ? t("cameraReadyBadge")
+                    : t("cameraNotReadyHint")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleBeginFromLobby()}
+                  disabled={isBeginning || cameraStatus !== "ready"}
+                  data-testid="begin-assessment-btn"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#426EFF] px-7 text-[15px] font-medium text-white shadow-sm transition-colors hover:bg-[#3158D9] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
+                >
+                  {isBeginning ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-4 w-4" />
                   )}
-                </span>
-              </button>
-            </div>
-          </section>
-        </main>
+                  <span>
+                    {t(
+                      isBeginning
+                        ? "beginningAssessmentBtn"
+                        : "beginAssessmentBtn"
+                    )}
+                  </span>
+                </button>
+              </div>
+            </section>
+          </main>
         </div>
       </div>
     );
@@ -1958,6 +2175,13 @@ export default function CandidateAssessmentRoom({
                 </ol>
               </section>
             )}
+
+            <CandidateAttachmentsPanel
+              sessionId={activeSession.session_id}
+              attachments={activeSession.work_sample.attachments}
+              t={t}
+              compact
+            />
             </div>
           </aside>
 
@@ -2099,6 +2323,12 @@ export default function CandidateAssessmentRoom({
               </p>
             </div>
           </section>
+
+          <CandidateAttachmentsPanel
+            sessionId={activeSession.session_id}
+            attachments={activeSession.work_sample.attachments}
+            t={t}
+          />
 
           {/* Format 0: Real-World Day-1 Job Simulation */}
           {taskFormat === "job_simulation" && (

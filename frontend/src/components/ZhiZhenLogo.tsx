@@ -59,53 +59,58 @@ export default function ZhiZhenLogo({
     );
   }
 
-  const markPx = size === "sm" ? 24 : size === "lg" ? 36 : 30;
+  const markPx = size === "sm" ? 28 : size === "lg" ? 40 : 34;
   const isOnBlue = tone === "on-blue";
 
   return (
-    <div className={`inline-flex items-center gap-2 select-none ${className}`}>
-      <span
-        className={
-          isOnBlue
-            ? "inline-flex shrink-0 items-center justify-center rounded-[6px] bg-white p-[2px]"
-            : "inline-flex shrink-0 items-center justify-center"
-        }
-      >
-        <img
-          src="/zhizhen-mark.png"
-          alt=""
-          aria-hidden="true"
-          width={markPx}
-          height={markPx}
-          className="shrink-0 object-contain"
-        />
-      </span>
-      <span
-        className={
-          isOnBlue
-            ? "zp-brand"
-            : "text-[16px] font-bold tracking-tight text-[#20293C] dark:text-[#F4F7FC]"
-        }
-      >
-        {label || "职真 ZhiZhen"}
-      </span>
-      {subtitle && (
-        <>
+    <div className={`inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap select-none ${className}`}>
+      <img
+        src={isOnBlue ? "/zhizhen-mark-on-blue.png" : "/zhizhen-mark.png"}
+        alt="职真 ZhiZhen"
+        width={markPx}
+        height={markPx}
+        className="shrink-0 object-contain"
+      />
+      <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap leading-none">
           <span
-            className={`hidden h-4 w-px sm:inline-block ${
-              isOnBlue ? "bg-white/30" : "bg-slate-200 dark:bg-slate-700"
-            }`}
-            aria-hidden="true"
-          />
-          <span
-            className={`hidden text-[13px] font-medium sm:inline-block ${
-              isOnBlue ? "text-white/85" : "text-slate-500 dark:text-slate-400"
-            }`}
+            className={
+              isOnBlue
+                ? "whitespace-nowrap text-[18px] font-bold tracking-tight text-white"
+                : "whitespace-nowrap text-[18px] font-bold tracking-tight text-[#20293C] dark:text-[#F4F7FC]"
+            }
           >
-            {subtitle}
+            职真
           </span>
-        </>
-      )}
+          <span
+            className={
+              isOnBlue
+                ? "whitespace-nowrap text-[13.5px] font-semibold tracking-tight text-white/85"
+                : "whitespace-nowrap text-[13.5px] font-semibold tracking-tight text-[#475569] dark:text-[#94A3B8]"
+            }
+          >
+            ZhiZhen
+          </span>
+        </div>
+
+        {subtitle && (
+          <>
+            <span
+              className={`hidden h-4 w-px sm:inline-block ${
+                isOnBlue ? "bg-white/30" : "bg-slate-200 dark:bg-slate-700"
+              }`}
+              aria-hidden="true"
+            />
+            <span
+              className={`hidden text-[13.5px] font-medium sm:inline-block ${
+                isOnBlue ? "text-white/90" : "text-slate-500 dark:text-slate-400"
+              }`}
+            >
+              {subtitle}
+            </span>
+          </>
+        )}
+      </div>
     </div>
   );
 }

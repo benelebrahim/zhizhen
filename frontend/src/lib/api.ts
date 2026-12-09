@@ -21,6 +21,7 @@ import type {
   TaskFormat,
   UpdateWorkSampleRequest,
   UpdateWorkSampleResponse,
+  WorkSampleAttachment,
   WorkSampleSlotIndex,
 } from "@/types/api";
 
@@ -173,9 +174,11 @@ export async function generateWorkSamples(
   sessionId: string,
   params?: {
     slot_index?: WorkSampleSlotIndex;
+    slot_indices?: WorkSampleSlotIndex[];
     task_format?: TaskFormat;
     lang?: SupportedLang;
     count?: number;
+    preserve_existing?: boolean;
   }
 ): Promise<GenerateWorkSamplesResponse> {
   const res = await fetch(
@@ -424,4 +427,68 @@ export function getRecruiterRecordingUrl(sessionId: string): string {
   return `${API_BASE_URL}/api/sessions/${encodeURIComponent(
     sessionId
   )}/recruiter/recording`;
+}
+
+export async function uploadWorkSampleAttachment(
+  sessionId: string,
+  file: File,
+  lang: SupportedLang = "zh"
+): Promise<WorkSampleAttachment> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("lang", lang);
+
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/work-samples/attachments`,
+    {
+      method: "POST",
+      body: formData,
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function deleteWorkSampleAttachment(
+  sessionId: string,
+  attachmentId: string
+): Promise<{ deleted: true; attachment_id: string }> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+      sessionId
+    )}/work-samples/attachments/${encodeURIComponent(attachmentId)}`,
+    {
+      method: "DELETE",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export function getRecruiterAttachmentUrl(
+  sessionId: string,
+  attachmentId: string,
+  download = false
+): string {
+  const base = `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+    sessionId
+  )}/recruiter/attachments/${encodeURIComponent(attachmentId)}`;
+  return download ? `${base}?download=1` : base;
+}
+
+export function getCandidateAttachmentUrl(
+  sessionId: string,
+  attachmentId: string,
+  download = false
+): string {
+  const base = `${API_BASE_URL}/api/sessions/${encodeURIComponent(
+    sessionId
+  )}/candidate/attachments/${encodeURIComponent(attachmentId)}`;
+  return download ? `${base}?download=1` : base;
 }

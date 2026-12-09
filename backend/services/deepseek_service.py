@@ -1348,9 +1348,12 @@ async def generate_bilingual_work_samples(
     task_format: Optional[TaskFormat] = None,
     lang: SupportedLang = "zh",
     count: Optional[int] = None,
+    preserve_existing: bool = False,
+    slot_indices: Optional[list[Literal[0, 1, 2]]] = None,
 ) -> list[WorkSample]:
     """
     Generate 1 to 3 distinct realistic day-1 bilingual (zh + en) work samples grounded primarily in the JD,
+    fill multiple open slots while preserving recruiter-created samples (preserve_existing / slot_indices),
     or regenerate a single slot_index (0 | 1 | 2) with optional task_format override.
     """
     coding_role = is_coding_jd(session.target_role, session.job_description)
@@ -1401,17 +1404,61 @@ SUPPORTED <=5-MINUTE WORK SAMPLE FORMATS:
 5. Employer-safe neutral candidate framing: NEVER mention "resume fraud", "inflation", "audit", or "suspicion" in `zh` or `en` candidate prompts."""
 
     if slot_index is None:
-        target_count = max(1, min(3, int(count))) if count is not None else 3
-        fallback_formats = [default_format_for_slot(s, coding_role) for s in range(target_count)]  # type: ignore[arg-type]
+        existing_by_slot: dict[int, WorkSample] = {
+            ws.slot_index: ws for ws in session.work_samples
+        }
+        keep_mode = preserve_existing or bool(slot_indices)
+
+        if slot_indices:
+            target_slots: list[Literal[0, 1, 2]] = sorted(
+                {s for s in slot_indices if s in (0, 1, 2)}
+            )
+        elif preserve_existing:
+            open_slots: list[Literal[0, 1, 2]] = [
+                s for s in (0, 1, 2) if s not in existing_by_slot  # type: ignore[misc]
+            ]
+            if count is not None:
+                target_slots = open_slots[: max(1, min(3, int(count)))]
+            else:
+                target_slots = open_slots
+        else:
+            target_count_all = max(1, min(3, int(count))) if count is not None else 3
+            target_slots = list(range(target_count_all))  # type: ignore[assignment]
+
+        if not target_slots:
+            return [existing_by_slot[idx] for idx in sorted(existing_by_slot.keys())]
+
+        target_count = len(target_slots)
+        fallback_formats = {
+            s: default_format_for_slot(s, coding_role) for s in target_slots
+        }
         slot_guidance_lines = "\n".join(
             f'- Slot {s}: pick the most natural format for this job (suggested default: `"{fallback_formats[s]}"`)'
-            for s in range(target_count)
+            for s in target_slots
         )
+
+        kept_samples = (
+            {s: ws for s, ws in existing_by_slot.items() if s not in target_slots}
+            if keep_mode
+            else {}
+        )
+        kept_avoid_lines = "\n".join(
+            f"- Slot {ws.slot_index} ({ws.task_format}): {ws.zh.title} / {ws.en.title}"
+            for ws in sorted(kept_samples.values(), key=lambda x: x.slot_index)
+        )
+        kept_prompt_section = (
+            f"\n\n[Existing Kept Slots — Do NOT Duplicate These Topics or Scenarios]\n{kept_avoid_lines}"
+            if kept_avoid_lines
+            else ""
+        )
+        first_slot = target_slots[0]
+        slots_label = ", ".join(str(s) for s in target_slots)
+
         system_prompt = f"""You are a Hiring Manager & Principal Assessment Designer for Zhaopin (智联招聘 · 职真 ZhiZhen).
 Generate EXACTLY {target_count} distinct, authentic day-1 <=5-minute work sample(s) directly from the Job Description (JD) & Target Role.
 Pick the most natural `task_format` for each slot rather than forcing identical templates, and vary the workplace scenarios across slots.
 
-Slot Plan ({target_count} slot(s)):
+Slot Plan ({target_count} slot(s) -> slot_index: {slots_label}):
 {slot_guidance_lines}
 
 {format_rules_prompt}
@@ -1421,8 +1468,8 @@ Output strictly a valid JSON object:
 {{
   "work_samples": [
     {{
-      "slot_index": 0,
-      "task_format": "{fallback_formats[0]}",
+      "slot_index": {first_slot},
+      "task_format": "{fallback_formats[first_slot]}",
       "zh": {{
         "topic_tag": "简短领域标签（12字内）",
         "title": "简体中文题目标题",
@@ -1457,9 +1504,9 @@ Output strictly a valid JSON object:
 {session.job_description or f"Standard requirements for {session.target_role}"}
 
 [Key Competencies to Check]
-{claims_digest}
+{claims_digest}{kept_prompt_section}
 
-Generate exactly {target_count} distinct, realistic day-1 <=5-minute bilingual work sample(s) in JSON (slot_index 0..{target_count - 1})."""
+Generate exactly {target_count} distinct, realistic day-1 <=5-minute bilingual work sample(s) in JSON for slot_index [{slots_label}]."""
 
         raw = await _call_deepseek_json(
             system_prompt=system_prompt,
@@ -1469,29 +1516,32 @@ Generate exactly {target_count} distinct, realistic day-1 <=5-minute bilingual w
         )
         raw_list = raw.get("work_samples")
         items_by_slot: dict[int, dict[str, Any]] = {}
-        valid_slots = tuple(range(target_count))
+        valid_slots = tuple(target_slots)
         if isinstance(raw_list, list):
-            for idx, entry in enumerate(raw_list[:target_count]):
-                if isinstance(entry, dict):
-                    s_idx = entry.get("slot_index", idx)
-                    if s_idx in valid_slots and s_idx not in items_by_slot:
-                        items_by_slot[int(s_idx)] = entry
-                    elif idx in valid_slots and idx not in items_by_slot:
-                        items_by_slot[idx] = entry
+            unassigned: list[dict[str, Any]] = []
+            for entry in raw_list[:target_count]:
+                if not isinstance(entry, dict):
+                    continue
+                s_idx = entry.get("slot_index")
+                if isinstance(s_idx, int) and s_idx in valid_slots and s_idx not in items_by_slot:
+                    items_by_slot[s_idx] = entry
+                else:
+                    unassigned.append(entry)
+            for s in valid_slots:
+                if s not in items_by_slot and unassigned:
+                    items_by_slot[s] = unassigned.pop(0)
 
-        results: list[WorkSample] = []
+        merged: dict[int, WorkSample] = dict(kept_samples)
         for s in valid_slots:
-            results.append(
-                _normalize_single_work_sample(
-                    raw_item=items_by_slot.get(s, {}),
-                    slot_index=s,  # type: ignore[arg-type]
-                    role_title=session.target_role,
-                    lang=lang,
-                    expected_format=fallback_formats[s],
-                    coding_role=coding_role,
-                )
+            merged[s] = _normalize_single_work_sample(
+                raw_item=items_by_slot.get(s, {}),
+                slot_index=s,
+                role_title=session.target_role,
+                lang=lang,
+                expected_format=fallback_formats[s],
+                coding_role=coding_role,
             )
-        return results
+        return [merged[idx] for idx in sorted(merged.keys())]
 
     # Single-slot regeneration
     existing_for_slot = next(

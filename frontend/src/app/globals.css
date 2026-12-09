@@ -51,7 +51,7 @@ html.dark {
   .zp-language button { min-width: 44px; height: 28px; font-size: 13px; padding-inline: 10px; color: var(--zp-secondary); border-radius: 4px; }
   .zp-language button[aria-pressed="true"] { background: #426eff; color: white; }
   .zp-theme { display: inline-flex; width: 32px; height: 32px; border: 1px solid #ffffff70; border-radius: 6px; align-items: center; justify-content: center; color: white; }
-  .zp-search-region { max-width: 1200px; margin: 28px auto 24px; }
+  .zp-search-region { max-width: 1200px; margin: 28px auto 4px; }
   .zp-search { width: 100%; min-height: 50px; border: 1px solid #587cf7; background: var(--zp-card); border-radius: 8px; display: flex; align-items: center; overflow: hidden; }
   .zp-search > .lucide { margin-inline: 16px 12px; width: 18px; height: 18px; color: var(--zp-muted); }
   .zp-search input { min-width: 0; width: 100%; flex: 1; height: 48px; background: transparent; font-size: 16px; padding: 0 12px 0 0; border: 0; color: var(--zp-ink); }
@@ -64,7 +64,7 @@ html.dark {
   .zp-header-role { font-size: 13px; margin-top: 12px; color: var(--zp-secondary); }
   .zp-header-timer { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
   .zp-header-timer > span { display: inline-flex; gap: 8px; align-items: center; }
-  .zp-workbench { width: 100%; max-width: 1200px; margin-inline: auto; padding: 0 0 32px; }
+  .zp-workbench { width: 100%; max-width: 1200px; margin-inline: auto; padding: 20px 0 32px; }
   .zp-list-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
   .zp-list-toolbar h1 { font-size: 16px; line-height: 24px; }
   .zp-list-toolbar h1 span { font-size: 13px; color: var(--zp-secondary); font-weight: 400; margin-inline-start: 8px; }
@@ -116,6 +116,7 @@ html.dark {
   .zp-meta { font-size: 13px; line-height: 20px; color: var(--zp-secondary); }
   .zp-resume-source > .zp-card-heading, .zp-claims > .zp-card-heading { padding: 16px; margin: 0; }
   .zp-resume-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 20px; font-size: 15px; line-height: 26px; max-height: 800px; overflow-y: auto; }
+  .zp-claims-list { max-height: 800px; overflow-y: auto; }
   .zp-filter-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; max-width: 100%; }
   .zp-filter-pills button { height: 32px; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--zp-border); border-radius: 6px; padding: 4px 10px; font-size: 12px; color: var(--zp-secondary); }
   .zp-filter-pills button[aria-pressed="true"] { background: var(--zp-blue-soft); color: #426eff; border-color: #426eff; }
@@ -142,6 +143,7 @@ html.dark {
   .zp-empty-sample select { width: 100%; font-size: 14px; height: 40px; }
   .zp-empty-sample button { min-height: 32px; }
   .zp-sample-card h3 { font-size: 18px; line-height: 26px; }
+  .zp-sample-body { max-height: 480px; overflow-y: auto; }
   .zp-sample-card > div:last-child { margin-top: auto; }
   .zp-sample-card button, .zp-studio-toolbar button { white-space: normal; }
   .zp-sample-card button[class*="bg-emerald"] { background: #16a34a; }
@@ -218,7 +220,7 @@ html.dark {
   @media (max-width: 639px) {
     .zp-nav-inner { margin: 0; width: 100%; padding-inline: 12px; }
     .zp-nav-tools { gap: 8px; padding-right: 12px; }
-    .zp-search-region { margin-block: 16px; }
+    .zp-search-region { margin: 16px auto 0; }
     .zp-search button { min-width: 72px; padding-inline: 16px; }
     .zp-session-row { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
     .zp-session-title { flex-direction: column; gap: 4px; }
@@ -312,18 +314,16 @@ html.dark ::-webkit-scrollbar-thumb { background: #2a333e; border-radius: 4px; }
 /* Expand the existing report's screen disclosures for A4, without changing print actions. */
 @media print {
   .zp-header,.zp-list-toolbar { display: none !important; }
+  .zp-workbench { padding: 0 !important; max-width: 100% !important; }
   .zp-event-log.is-collapsed { display: block !important; }
   .zp-event-log { overflow: visible !important; max-height: none !important; }
-  .zp-final-report .print-card { break-inside: auto; margin-bottom: 5mm; padding: 4mm; }
-  .zp-final-report :is(h1,h2,h3,.zp-report-label) { color: #426eff !important; }
+  .zp-claims-list, .zp-resume-text, .zp-sample-body { max-height: none !important; overflow: visible !important; }
+  .zp-final-report .print-card { break-inside: avoid; margin-bottom: 4mm; padding: 5mm; }
   .zp-final-report :is(table,th,td) { color: #1f2937 !important; background: #fff !important; }
   .zp-final-report table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10px; line-height: 1.5; }
   .zp-final-report :is(th,td) { padding: 2mm; border: 1px solid #e5e7eb; vertical-align: top; overflow-wrap: anywhere; }
   .zp-final-report thead { display: table-header-group; }
   .zp-final-report tr { break-inside: avoid; }
-  .zp-score-row,.zp-report-meta { display: flex; flex-wrap: wrap; gap: 3mm; }
-  .zp-report-meta { font-size: 10px; margin-block: 3mm; }
-  .zp-recommendation { margin-block: 3mm; }
   .zp-transcript { white-space: pre-wrap; overflow-wrap: anywhere; max-height: none; font: 11px/1.6 Arial, "Microsoft YaHei", sans-serif; }
   .zp-dimension-row { padding-block: 2mm; break-inside: avoid; }
 }

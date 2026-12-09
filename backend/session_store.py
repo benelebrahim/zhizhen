@@ -208,6 +208,10 @@ class SessionStore:
     def recordings_dir(self) -> Path:
         return self.file_path.parent / "recordings"
 
+    @property
+    def attachments_dir(self) -> Path:
+        return self.file_path.parent / "attachments"
+
     def set_file_path(self, path: Optional[Path]) -> None:
         with self._lock:
             self._explicit_path = path
@@ -433,6 +437,7 @@ def sanitize_work_sample_for_candidate(sample: WorkSample) -> CandidateWorkSampl
         task_format=sample.task_format,
         zh=sample.zh,
         en=sample.en,
+        attachments=sample.attachments,
         reading_limit_sec=sample.reading_limit_sec,
         time_limit_sec=sample.time_limit_sec,
     )

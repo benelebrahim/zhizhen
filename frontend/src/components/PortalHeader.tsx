@@ -29,7 +29,7 @@ export default function PortalHeader({portal, candidateRoleTitle, timerControls=
       variant="horizontal"
       size="sm"
       tone="on-blue"
-      label={t(portal === "recruiter" ? "brandRecruiter" : "brandCandidate")}
+      subtitle={portal === "candidate" ? t("portalBadgeCandidate") : undefined}
     />
   );
   return <header className="zp-header no-print">

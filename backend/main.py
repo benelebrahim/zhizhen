@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+import mimetypes
 import os
+from pathlib import Path as FilePath
 import re
 from typing import Optional, Union
 import uuid
@@ -19,6 +21,7 @@ from backend.sample_data import get_demo_preset
 from backend.schemas import (
     MAX_WORK_SAMPLES,
     MIN_WORK_SAMPLES,
+    AttachmentKind,
     AuditResponse,
     CandidateActiveSessionResponse,
     CandidateCompletedSessionResponse,
@@ -29,6 +32,7 @@ from backend.schemas import (
     CandidateTelemetryAck,
     CreateSessionRequest,
     CreateSessionResponse,
+    DeleteAttachmentResponse,
     DeleteWorkSampleResponse,
     DemoPresetResponse,
     GenerateWorkSamplesRequest,
@@ -48,6 +52,7 @@ from backend.schemas import (
     UpdateWorkSampleRequest,
     UpdateWorkSampleResponse,
     WorkSample,
+    WorkSampleAttachment,
     WorkSampleLocaleContent,
 )
 from backend.services.deepseek_service import (
@@ -100,6 +105,65 @@ MAX_RECORDING_BYTES = 50 * 1024 * 1024  # 50 MB
 ALLOWED_RECORDING_MIMES: dict[str, str] = {
     "video/webm": ".webm",
     "video/mp4": ".mp4",
+}
+
+MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024  # 15 MB per work-sample attachment
+MAX_ATTACHMENTS_PER_SAMPLE = 8
+
+# Allowlist: lowercase extension -> (default_mime_type, AttachmentKind)
+ALLOWED_ATTACHMENT_EXTS: dict[str, tuple[str, AttachmentKind]] = {
+    # Images
+    ".png": ("image/png", "image"),
+    ".jpg": ("image/jpeg", "image"),
+    ".jpeg": ("image/jpeg", "image"),
+    ".webp": ("image/webp", "image"),
+    ".gif": ("image/gif", "image"),
+    ".bmp": ("image/bmp", "image"),
+    # PDF
+    ".pdf": ("application/pdf", "pdf"),
+    # Office & Text Documents
+    ".doc": ("application/msword", "document"),
+    ".docx": (
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "document",
+    ),
+    ".ppt": ("application/vnd.ms-powerpoint", "document"),
+    ".pptx": (
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "document",
+    ),
+    ".xls": ("application/vnd.ms-excel", "document"),
+    ".xlsx": (
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "document",
+    ),
+    ".rtf": ("application/rtf", "document"),
+    ".odt": ("application/vnd.oasis.opendocument.text", "document"),
+    ".ods": ("application/vnd.oasis.opendocument.spreadsheet", "document"),
+    ".odp": ("application/vnd.oasis.opendocument.presentation", "document"),
+    ".txt": ("text/plain", "document"),
+    ".md": ("text/markdown", "document"),
+    # Data & Code Files
+    ".csv": ("text/csv", "data"),
+    ".tsv": ("text/tab-separated-values", "data"),
+    ".json": ("application/json", "data"),
+    ".xml": ("application/xml", "data"),
+    ".yaml": ("text/yaml", "data"),
+    ".yml": ("text/yaml", "data"),
+    ".sql": ("text/plain", "data"),
+    ".py": ("text/plain", "data"),
+    ".js": ("text/plain", "data"),
+    ".ts": ("text/plain", "data"),
+    ".tsx": ("text/plain", "data"),
+    ".jsx": ("text/plain", "data"),
+    ".html": ("text/plain", "data"),
+    ".css": ("text/plain", "data"),
+    ".log": ("text/plain", "data"),
+    ".ini": ("text/plain", "data"),
+    # Archives
+    ".zip": ("application/zip", "archive"),
+    ".tar": ("application/x-tar", "archive"),
+    ".gz": ("application/gzip", "archive"),
 }
 
 
@@ -265,14 +329,32 @@ async def generate_session_work_samples(
         )
 
     slot_index = payload.slot_index if payload else None
+    slot_indices = payload.slot_indices if payload else None
     task_format = payload.task_format if payload else None
     count = payload.count if payload else None
+    preserve_existing = bool(payload.preserve_existing) if payload else False
+
+    if slot_index is None and preserve_existing and not slot_indices:
+        existing_slots = {ws.slot_index for ws in session.work_samples}
+        open_slots = [s for s in (0, 1, 2) if s not in existing_slots]
+        if not open_slots:
+            raise HTTPException(
+                status_code=400,
+                detail=_err(
+                    effective_lang,
+                    "当前 3 个实战微测评题位均已配置，无法继续追加 AI 题目。请删除某个题位或直接重新生成单个题位。",
+                    "All 3 work sample slots are already populated. Remove a slot or regenerate a single slot instead.",
+                ),
+            )
+
     updated_samples = await generate_bilingual_work_samples(
         session=session,
         slot_index=slot_index,
         task_format=task_format,
         lang=effective_lang,
         count=count,
+        preserve_existing=preserve_existing,
+        slot_indices=slot_indices,
     )
 
     saved = session_store.save_session(
@@ -328,6 +410,7 @@ async def update_session_work_sample(
     has_content_edit = (
         payload.zh is not None
         or payload.en is not None
+        or payload.attachments is not None
         or payload.evaluation_criteria is not None
         or payload.correct_option_ids is not None
         or payload.grading_notes is not None
@@ -463,6 +546,21 @@ async def update_session_work_sample(
         if payload.time_limit_sec is not None
         else (existing.time_limit_sec if existing is not None else 300)
     )
+    if payload.attachments is not None:
+        if len(payload.attachments) > MAX_ATTACHMENTS_PER_SAMPLE:
+            raise HTTPException(
+                status_code=400,
+                detail=_err(
+                    session.lang,
+                    f"单个实战微测评题目最多附加 {MAX_ATTACHMENTS_PER_SAMPLE} 个文件。",
+                    f"A work sample can have at most {MAX_ATTACHMENTS_PER_SAMPLE} attachments.",
+                ),
+            )
+        next_attachments = _sanitize_work_sample_attachments(
+            session.session_id, payload.attachments
+        )
+    else:
+        next_attachments = existing.attachments if existing is not None else []
 
     updated_sample = WorkSample(
         sample_id=existing.sample_id if existing else f"ws-{slot_index + 1}-{uuid.uuid4().hex[:8]}",
@@ -472,6 +570,7 @@ async def update_session_work_sample(
         accepted=next_accepted,
         zh=next_zh,
         en=next_en,
+        attachments=next_attachments,
         evaluation_criteria=next_criteria,
         correct_option_ids=next_correct_ids,
         grading_notes=next_grading_notes,
@@ -1243,4 +1342,323 @@ async def get_recruiter_recording(session_id: str) -> FileResponse:
         media_type=rec.mime_type or "video/webm",
         filename=rec.filename,
         content_disposition_type="inline",
+    )
+
+
+# ============================================================================
+# Work Sample Attachment Upload & Dual-Portal Serving Endpoints
+# ============================================================================
+
+
+def _safe_attachment_id(raw_id: str) -> str:
+    cleaned = re.sub(r"[^a-zA-Z0-9_-]", "", raw_id.strip())
+    return cleaned
+
+
+def _session_attachments_dir(session_id: str) -> FilePath:
+    safe_session = _safe_recording_stem(session_id)
+    return session_store.attachments_dir / safe_session
+
+
+def _find_attachment_file(session_id: str, attachment_id: str) -> Optional[FilePath]:
+    safe_id = _safe_attachment_id(attachment_id)
+    if not safe_id:
+        return None
+    sess_dir = _session_attachments_dir(session_id)
+    if not sess_dir.exists() or not sess_dir.is_dir():
+        return None
+    resolved_root = sess_dir.resolve()
+    for candidate in sess_dir.iterdir():
+        if candidate.is_file() and candidate.stem == safe_id:
+            resolved_cand = candidate.resolve()
+            if resolved_root in resolved_cand.parents:
+                return resolved_cand
+    return None
+
+
+def _sanitize_work_sample_attachments(
+    session_id: str,
+    attachments: list[WorkSampleAttachment],
+) -> list[WorkSampleAttachment]:
+    """Keep only valid, unique attachments belonging to this session on disk."""
+    seen: set[str] = set()
+    cleaned: list[WorkSampleAttachment] = []
+    for att in attachments[:MAX_ATTACHMENTS_PER_SAMPLE]:
+        safe_id = _safe_attachment_id(att.attachment_id)
+        if not safe_id or safe_id in seen:
+            continue
+        disk_path = _find_attachment_file(session_id, safe_id)
+        if disk_path is None:
+            continue
+        ext = disk_path.suffix.lower()
+        default_mime, kind = ALLOWED_ATTACHMENT_EXTS.get(
+            ext, ("application/octet-stream", "other")
+        )
+        safe_name = FilePath(att.filename or disk_path.name).name[:180] or disk_path.name
+        cleaned.append(
+            WorkSampleAttachment(
+                attachment_id=safe_id,
+                filename=safe_name,
+                stored_filename=disk_path.name,
+                mime_type=att.mime_type or default_mime,
+                size_bytes=disk_path.stat().st_size,
+                kind=kind,
+                uploaded_at=att.uploaded_at or utc_now_iso(),
+            )
+        )
+        seen.add(safe_id)
+    return cleaned
+
+
+@app.post(
+    "/api/sessions/{session_id}/work-samples/attachments",
+    response_model=WorkSampleAttachment,
+)
+async def upload_work_sample_attachment(
+    session_id: str,
+    file: UploadFile = File(...),
+    lang: str = Form(default="zh"),
+) -> WorkSampleAttachment:
+    """Upload an image, PDF, document, data/code file, or archive for a recruiter work sample."""
+    resolved_lang = _normalize_lang(lang)
+    session = _require_session(session_id, lang=resolved_lang)
+    if session.status in LOCKED_STATUSES:
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                resolved_lang,
+                "测评题库已锁定发布，无法继续上传附件。",
+                "Work samples are already published and locked; uploading attachments is disabled.",
+            ),
+        )
+
+    original_name = FilePath(file.filename or "attachment").name.strip()
+    if not original_name:
+        original_name = "attachment"
+    ext = FilePath(original_name).suffix.lower()
+    if ext not in ALLOWED_ATTACHMENT_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                resolved_lang,
+                f"不支持的文件类型（{ext or '未知'}）。支持图片（PNG/JPG/WEBP/GIF）、PDF、Office 文档、CSV/JSON/代码及 ZIP 压缩包。",
+                f"Unsupported file type ({ext or 'unknown'}). Allowed: images (PNG/JPG/WEBP/GIF), PDF, Office docs, TXT/MD/CSV/JSON/code, and ZIP archives.",
+            ),
+        )
+
+    default_mime, kind = ALLOWED_ATTACHMENT_EXTS[ext]
+    chunks: list[bytes] = []
+    total_bytes = 0
+    chunk_size = 512 * 1024
+    while True:
+        chunk = await file.read(chunk_size)
+        if not chunk:
+            break
+        total_bytes += len(chunk)
+        if total_bytes > MAX_ATTACHMENT_BYTES:
+            raise HTTPException(
+                status_code=400,
+                detail=_err(
+                    resolved_lang,
+                    "单个附件大小不能超过 15 MB。",
+                    "Attachment size exceeds the 15 MB limit.",
+                ),
+            )
+        chunks.append(chunk)
+
+    if total_bytes == 0:
+        raise HTTPException(
+            status_code=400,
+            detail=_err(
+                resolved_lang,
+                "上传的文件为空，请选择有效的附件文件。",
+                "Uploaded file is empty.",
+            ),
+        )
+
+    attachment_id = f"att-{uuid.uuid4().hex[:12]}"
+    stored_filename = f"{attachment_id}{ext}"
+    sess_dir = _session_attachments_dir(session.session_id)
+    sess_dir.mkdir(parents=True, exist_ok=True)
+    target_path = sess_dir / stored_filename
+    tmp_path = sess_dir / f"{stored_filename}.{uuid.uuid4().hex[:6]}.tmp"
+
+    with tmp_path.open("wb") as f:
+        for part in chunks:
+            f.write(part)
+    os.replace(tmp_path, target_path)
+
+    guessed_mime = mimetypes.guess_type(original_name)[0] or default_mime
+    return WorkSampleAttachment(
+        attachment_id=attachment_id,
+        filename=original_name[:180],
+        stored_filename=stored_filename,
+        mime_type=default_mime if kind in ("image", "pdf") else guessed_mime,
+        size_bytes=total_bytes,
+        kind=kind,
+        uploaded_at=utc_now_iso(),
+    )
+
+
+@app.delete(
+    "/api/sessions/{session_id}/work-samples/attachments/{attachment_id}",
+    response_model=DeleteAttachmentResponse,
+)
+async def delete_work_sample_attachment(
+    session_id: str,
+    attachment_id: str,
+) -> DeleteAttachmentResponse:
+    """Remove an uploaded attachment before publish and detach it from any draft work sample."""
+    session = _require_session(session_id)
+    if session.status in LOCKED_STATUSES:
+        raise HTTPException(
+            status_code=409,
+            detail=_err(
+                session.lang,
+                "测评题库已锁定发布，无法删除附件。",
+                "Work samples are already published and locked; deleting attachments is disabled.",
+            ),
+        )
+
+    safe_id = _safe_attachment_id(attachment_id)
+    disk_path = _find_attachment_file(session.session_id, safe_id)
+    if disk_path is not None and disk_path.exists():
+        try:
+            disk_path.unlink()
+        except OSError:
+            pass
+
+    changed = False
+    updated_samples: list[WorkSample] = []
+    for ws in session.work_samples:
+        kept = [att for att in ws.attachments if att.attachment_id != safe_id]
+        if len(kept) != len(ws.attachments):
+            changed = True
+            updated_samples.append(ws.model_copy(update={"attachments": kept}))
+        else:
+            updated_samples.append(ws)
+    if changed:
+        session_store.save_session(
+            session.model_copy(update={"work_samples": updated_samples})
+        )
+
+    return DeleteAttachmentResponse(deleted=True, attachment_id=safe_id)
+
+
+def _serve_attachment_response(
+    disk_path: FilePath,
+    filename: str,
+    mime_type: str,
+    kind: AttachmentKind,
+    download: bool = False,
+) -> FileResponse:
+    disposition = "attachment" if (download or kind not in ("image", "pdf")) else "inline"
+    return FileResponse(
+        path=str(disk_path),
+        media_type=mime_type or "application/octet-stream",
+        filename=filename or disk_path.name,
+        content_disposition_type=disposition,
+    )
+
+
+@app.get("/api/sessions/{session_id}/recruiter/attachments/{attachment_id}")
+async def get_recruiter_attachment(
+    session_id: str,
+    attachment_id: str,
+    download: bool = Query(default=False),
+) -> FileResponse:
+    """Recruiter-only endpoint to preview or download any attachment belonging to this session."""
+    session = _require_session(session_id)
+    safe_id = _safe_attachment_id(attachment_id)
+    disk_path = _find_attachment_file(session.session_id, safe_id)
+    if disk_path is None:
+        raise HTTPException(
+            status_code=404,
+            detail=_err(
+                session.lang,
+                "未找到该附件文件。",
+                "Attachment not found.",
+            ),
+        )
+
+    matched_meta: Optional[WorkSampleAttachment] = None
+    for ws in (*session.work_samples, *session.published_samples):
+        for att in ws.attachments:
+            if att.attachment_id == safe_id:
+                matched_meta = att
+                break
+        if matched_meta:
+            break
+
+    ext = disk_path.suffix.lower()
+    default_mime, default_kind = ALLOWED_ATTACHMENT_EXTS.get(
+        ext, ("application/octet-stream", "other")
+    )
+    return _serve_attachment_response(
+        disk_path=disk_path,
+        filename=matched_meta.filename if matched_meta else disk_path.name,
+        mime_type=matched_meta.mime_type if matched_meta else default_mime,
+        kind=matched_meta.kind if matched_meta else default_kind,
+        download=download,
+    )
+
+
+@app.get("/api/sessions/{session_id}/candidate/attachments/{attachment_id}")
+async def get_candidate_attachment(
+    session_id: str,
+    attachment_id: str,
+    download: bool = Query(default=False),
+) -> FileResponse:
+    """Strict candidate-portal endpoint: serves ONLY attachments on the currently active work sample."""
+    session = _require_session(session_id)
+    if session.status not in ("reading", "answering", "in_progress"):
+        raise HTTPException(
+            status_code=403,
+            detail=_err(
+                session.lang,
+                "仅在进行中的测评阶段允许访问当前题目的参考附件。",
+                "Reference attachments are only accessible while the assessment is active.",
+            ),
+        )
+
+    sorted_samples = get_candidate_samples(session)
+    total = get_total_samples(session)
+    slot_idx = max(0, min(total - 1, session.active_slot_index))
+    active_sample = next(
+        (ws for ws in sorted_samples if ws.slot_index == slot_idx),
+        sorted_samples[0],
+    )
+
+    safe_id = _safe_attachment_id(attachment_id)
+    matched_meta = next(
+        (att for att in active_sample.attachments if att.attachment_id == safe_id),
+        None,
+    )
+    if matched_meta is None:
+        raise HTTPException(
+            status_code=404,
+            detail=_err(
+                session.lang,
+                "当前题目不包含该附件。",
+                "Attachment is not part of the active work sample.",
+            ),
+        )
+
+    disk_path = _find_attachment_file(session.session_id, safe_id)
+    if disk_path is None:
+        raise HTTPException(
+            status_code=404,
+            detail=_err(
+                session.lang,
+                "附件文件不存在或已被移除。",
+                "Attachment file not found on disk.",
+            ),
+        )
+
+    return _serve_attachment_response(
+        disk_path=disk_path,
+        filename=matched_meta.filename,
+        mime_type=matched_meta.mime_type,
+        kind=matched_meta.kind,
+        download=download,
     )

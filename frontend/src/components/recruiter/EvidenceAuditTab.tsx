@@ -220,18 +220,94 @@ export default function EvidenceAuditTab({
       : "bg-red-600";
 
 
-  return <div className="zp-audit space-y-4">
-    <div className="zp-score-row">
-      <div className="zp-authenticity"><span>{t("authenticityScoreLabel")}</span><strong>{audit.authenticity_score}{t("outOf100")}</strong>
-        <div className="zp-thin-meter"><div className={authScoreBarCls} style={{width:`${audit.authenticity_score}%`}}/></div></div>
-      <span>{t("overallRiskScoreLabel")} <strong>{session.overall_risk_score}</strong></span>
-      <span>{t("highRiskLabel")} <strong>{counts.high_risk}</strong></span>
-      <span>{t("needsProbingLabel")} <strong>{counts.needs_probing}</strong></span>
-      <span>{t("verifiedLabel")} <strong>{counts.verified}</strong></span>
+  return <div className="zp-audit space-y-5">
+    {/* Clean 4-Card Summary Row */}
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+        <div className="flex items-center justify-between text-[13.5px] font-medium text-slate-500 dark:text-slate-400">
+          <span>{t("authenticityScoreLabel")}</span>
+        </div>
+        <div className="mt-2 flex items-baseline gap-1.5">
+          <span className="text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
+            {audit.authenticity_score}
+          </span>
+          <span className="text-sm text-slate-400">{t("outOf100")}</span>
+        </div>
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+          <div
+            className={`h-full rounded-full ${authScoreBarCls}`}
+            style={{ width: `${audit.authenticity_score}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+        <div className="flex items-center justify-between">
+          <span className="text-[13.5px] font-medium text-red-700 dark:text-red-400">
+            {t("highRiskLabel")}
+          </span>
+          <AlertTriangle className="h-4 w-4 text-red-500" />
+        </div>
+        <p className="mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
+          {counts.high_risk}
+        </p>
+        <p className="mt-2 line-clamp-1 text-[13px] text-slate-500 dark:text-slate-400">
+          {t("highRiskDesc")}
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+        <div className="flex items-center justify-between">
+          <span className="text-[13.5px] font-medium text-amber-700 dark:text-amber-400">
+            {t("needsProbingLabel")}
+          </span>
+          <HelpCircle className="h-4 w-4 text-amber-500" />
+        </div>
+        <p className="mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
+          {counts.needs_probing}
+        </p>
+        <p className="mt-2 line-clamp-1 text-[13px] text-slate-500 dark:text-slate-400">
+          {t("needsProbingDesc")}
+        </p>
+      </div>
+
+      <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+        <div className="flex items-center justify-between">
+          <span className="text-[13.5px] font-medium text-emerald-700 dark:text-emerald-400">
+            {t("verifiedLabel")}
+          </span>
+          <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+        </div>
+        <p className="mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
+          {counts.verified}
+        </p>
+        <p className="mt-2 line-clamp-1 text-[13px] text-slate-500 dark:text-slate-400">
+          {t("verifiedDesc")}
+        </p>
+      </div>
     </div>
-    <section className="zp-audit-summary">
-      <h2>{t("execSummaryTitle")}</h2><p dir="auto">{audit.executive_summary}</p>
-      <div className="zp-align-end"><button type="button" className="zp-primary" onClick={onGoToStudio}>{t("nextToStudioBtn")}<ArrowRight/></button></div>
+
+    {/* Review Summary Bar */}
+    <section className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:flex-row sm:items-center dark:border-[#263145] dark:bg-[#131924]">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <FileSearch className="h-4 w-4 text-[#426EFF] dark:text-[#60A5FA]" />
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            {t("execSummaryTitle")}
+          </h2>
+        </div>
+        <p dir="auto" className="mt-1.5 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+          {audit.executive_summary}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onGoToStudio}
+        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-[#426EFF] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#3158D9]"
+      >
+        <span>{t("nextToStudioBtn")}</span>
+        <ArrowRight className="h-4 w-4" />
+      </button>
     </section>
     <div className="zp-evidence-grid">
       <section className="zp-card zp-resume-source">
@@ -252,7 +328,7 @@ export default function EvidenceAuditTab({
             {key==="all"?t("filterAll"):t(STATUS_STYLE[key].labelKey)} <span>{key==="all"?audit.claims.length:counts[key]}</span>
           </button>)}</div>
         </div>
-        <div>{filteredClaims.map(claim=>{const selected=claim.id===selectedClaimId,style=STATUS_STYLE[claim.status];return <article className={`zp-claim ${selected?"is-selected":""}`} key={claim.id}>
+        <div className="zp-claims-list">{filteredClaims.map(claim=>{const selected=claim.id===selectedClaimId,style=STATUS_STYLE[claim.status];return <article className={`zp-claim ${selected?"is-selected":""}`} key={claim.id}>
           <div className="zp-claim-meta"><span className={`zp-status ${style.badgeCls}`}>{t(style.labelKey)}</span><span>{t(CATEGORY_KEYS[claim.category])}</span>
             {!matchedClaimIds.has(claim.id)&&<span>{t("approxMatchTag")}</span>}<span className="zp-claim-id">{claim.id}</span></div>
           <button type="button" className="zp-claim-title" aria-pressed={selected} onClick={()=>setSelectedClaimId(claim.id)}><bdi>{claim.claim_summary}</bdi></button>

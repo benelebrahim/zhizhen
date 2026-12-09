@@ -21,6 +21,13 @@ export type TaskFormat =
   | "structured_qa"
   | "code_edit"
   | "job_simulation";
+export type AttachmentKind =
+  | "image"
+  | "pdf"
+  | "document"
+  | "data"
+  | "archive"
+  | "other";
 export type SelectionMode = "single" | "multiple";
 export type AssessmentPhase = "reading" | "answering";
 export type IntegrityRiskLevel = "clean" | "suspicious" | "high_risk";
@@ -155,6 +162,16 @@ export interface WorkSampleLocaleContent {
 
 export type WorkSampleSlotIndex = 0 | 1 | 2;
 
+export interface WorkSampleAttachment {
+  attachment_id: string;
+  filename: string;
+  stored_filename?: string;
+  mime_type: string;
+  size_bytes: number;
+  kind: AttachmentKind;
+  uploaded_at: string;
+}
+
 export interface WorkSample {
   sample_id: string;
   slot_index: WorkSampleSlotIndex;
@@ -163,6 +180,7 @@ export interface WorkSample {
   accepted: boolean;
   zh: WorkSampleLocaleContent;
   en: WorkSampleLocaleContent;
+  attachments?: WorkSampleAttachment[];
   evaluation_criteria: string[];
   correct_option_ids?: Record<string, string[]>;
   grading_notes?: string;
@@ -176,6 +194,7 @@ export interface CandidateWorkSample {
   task_format: TaskFormat;
   zh: WorkSampleLocaleContent;
   en: WorkSampleLocaleContent;
+  attachments?: WorkSampleAttachment[];
   reading_limit_sec: number;
   time_limit_sec: number;
 }
@@ -332,6 +351,7 @@ export interface UpdateWorkSampleRequest {
   task_format?: TaskFormat;
   zh?: WorkSampleLocaleContent;
   en?: WorkSampleLocaleContent;
+  attachments?: WorkSampleAttachment[];
   evaluation_criteria?: string[];
   correct_option_ids?: Record<string, string[]>;
   grading_notes?: string;

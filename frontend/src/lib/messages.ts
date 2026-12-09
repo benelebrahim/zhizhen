@@ -154,7 +154,10 @@ export const messages = {
   generateCountLabel: ["生成题数", "Count"],
   generateCountOption: ["{count} 道题", "{count} sample(s)"],
   generateAll3Btn: ["AI 生成 {count} 道实战题", "Generate {count} AI Work Sample(s)"],
-  regenerateAll3Btn: ["重新生成 {count} 道实战题", "Regenerate {count} with AI"],
+  regenerateAll3Btn: ["重新生成全部 {count} 题", "Replace All ({count}) with AI"],
+  generateMoreCountLabel: ["AI 追加", "Add with AI"],
+  generateMoreAiBtn: ["AI 批量再生成 {count} 题（保留已有）", "AI Generate +{count} More (Keep Existing)"],
+  generatingMoreAi: ["正在保留已有题目并批量生成 {count} 道 AI 题…", "Generating {count} more AI work sample(s) while keeping existing…"],
   generatingAll3: [
     "正在生成真实岗位双语实战题（约 12–25 秒）…",
     "Generating realistic day-1 bilingual work sample(s) (12–25s)…",
@@ -256,6 +259,20 @@ export const messages = {
   includeRationaleToggle: ["附带 1 句理由输入框", "Include optional 1-line rationale box"],
   fieldGradingNotesLabel: ["内部阅卷备注（仅招聘方可见）", "Grading Notes (Recruiter Only)"],
   fieldRubricLabel: ["内部评分标准（每行一条，仅招聘方可见）", "Evaluation Criteria (One per line, hidden from candidate)"],
+  fieldAttachmentsLabel: ["题目参考附件（图片 / PDF / 文档 / 数据表 / 压缩包，最多 8 个）", "Reference Attachments (Images, PDFs, Docs, Data, ZIP — max 8)"],
+  attachmentsDropHint: ["点击上传或拖拽文件至此（支持 PNG/JPG/WEBP/GIF、PDF、Word/Excel/PPT、CSV/JSON/TXT/代码、ZIP，单文件 ≤15 MB）", "Click or drop files here (PNG/JPG/WEBP/GIF, PDF, Word/Excel/PPT, CSV/JSON/TXT/Code, ZIP — max 15 MB each)"],
+  attachmentsUploadBtn: ["选择文件上传", "Upload Files"],
+  attachmentsUploading: ["正在上传附件…", "Uploading attachment…"],
+  attachmentsMaxReached: ["最多可附加 8 个文件。", "Maximum of 8 attachments per work sample reached."],
+  attachmentsRemoveBtn: ["移除附件", "Remove attachment"],
+  attachmentsCardHeading: ["参考附件（{count}）", "Attachments ({count})"],
+  attachmentsOpenPreview: ["预览", "Preview"],
+  attachmentsDownloadBtn: ["下载", "Download"],
+  candidateAttachmentsTitle: ["题目参考附件与资料（{count}）", "Reference Files & Attachments ({count})"],
+  candidateAttachmentsHint: ["以下图片、PDF 或文件由招聘方随本题提供，点击图片可放大查看，PDF 可直接页内展开阅读。", "Provided by the hiring team for this task. Click any image to zoom or expand PDFs inline."],
+  candidatePdfExpandBtn: ["展开 PDF 预览", "Expand PDF"],
+  candidatePdfCollapseBtn: ["收起 PDF 预览", "Hide PDF"],
+  candidateCloseLightboxBtn: ["关闭大图", "Close"],
   saveAndApproveBtn: ["保存并设为已采纳", "Save & Approve"],
   savingBtn: ["正在保存…", "Saving…"],
 
@@ -400,9 +417,9 @@ export const messages = {
   lobbyTitle: ["欢迎参加岗位实战微测评", "Welcome to Your Practical Role Assessment"],
   // unslop-anything-ignore welcome-back -- the user explicitly requires the existing candidate greeting.
   lobbyGreeting: [
-    "您好，{name}！在正式开始前，请仔细阅读以下 4 项测评流程与作答须知，并完成摄像头检测：",
+    "您好，{name}！在正式开始前，请仔细阅读以下 5 项测评流程与作答须知，并完成摄像头检测：",
     // unslop-anything-ignore welcome-back -- verbatim greeting required by the user.
-    "Hello, {name}! Before you begin, please review the 4 assessment rules below and complete the camera readiness check:",
+    "Hello, {name}! Before you begin, please review the 5 assessment rules below and complete the camera readiness check:",
   ],
   lobbyRule1SingleTitle: [
     "1 道岗位实战模拟测评（专注完成）",

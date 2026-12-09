@@ -1346,6 +1346,304 @@ def test_fullscreen_exited_and_camera_disconnected_telemetry_escalation() -> Non
     assert "high_risk" not in cand_cam.text
 
 
+def test_work_sample_attachments_upload_and_dual_portal_security() -> None:
+    """Recruiter can upload PNG/PDF/CSV attachments; candidate only accesses attachments of active slot during active assessment."""
+    audit_payload = _sample_audit_dict("sess-attachments")
+    create_resp = client.post(
+        "/api/sessions",
+        json={
+            "candidate_name": "林晓",
+            "target_role": "数据分析师",
+            "job_description": "负责业务看板分析、异常定位与 SQL/CSV 诊断。",
+            "resume_text": audit_payload["extracted_resume_text"],
+            "audit_result": audit_payload,
+            "lang": "zh",
+        },
+    )
+    assert create_resp.status_code == 200
+    session_id = create_resp.json()["session_id"]
+
+    # Reject disallowed executable file type
+    bad_up = client.post(
+        f"/api/sessions/{session_id}/work-samples/attachments",
+        files={"file": ("malware.exe", b"MZ\x90\x00", "application/octet-stream")},
+        data={"lang": "en"},
+    )
+    assert bad_up.status_code == 400
+
+    # Upload PNG image, PDF, and CSV data files
+    png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDRfake-png"
+    pdf_bytes = b"%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF"
+    csv_bytes = b"date,dau,conversion\n2026-01-01,1200,0.042\n"
+
+    up_png = client.post(
+        f"/api/sessions/{session_id}/work-samples/attachments",
+        files={"file": ("dashboard.png", png_bytes, "image/png")},
+        data={"lang": "zh"},
+    )
+    assert up_png.status_code == 200
+    att_png = up_png.json()
+    assert att_png["kind"] == "image"
+    assert att_png["filename"] == "dashboard.png"
+
+    up_pdf = client.post(
+        f"/api/sessions/{session_id}/work-samples/attachments",
+        files={"file": ("brief.pdf", pdf_bytes, "application/pdf")},
+        data={"lang": "zh"},
+    )
+    assert up_pdf.status_code == 200
+    att_pdf = up_pdf.json()
+    assert att_pdf["kind"] == "pdf"
+
+    up_csv = client.post(
+        f"/api/sessions/{session_id}/work-samples/attachments",
+        files={"file": ("metrics.csv", csv_bytes, "text/csv")},
+        data={"lang": "zh"},
+    )
+    assert up_csv.status_code == 200
+    att_csv = up_csv.json()
+    assert att_csv["kind"] == "data"
+
+    # Attach PNG + PDF to slot 0, CSV to slot 1
+    p0 = client.put(
+        f"/api/sessions/{session_id}/work-samples/0",
+        json={
+            "accepted": True,
+            "task_format": "job_simulation",
+            "title": "看板异常诊断",
+            "summary": "数据分析",
+            "scenario": "请结合附带截图与 PDF 说明定位本周转化率下跌原因。",
+            "instructions": ["给出根因假设与排查顺序"],
+            "attachments": [att_png, att_pdf],
+        },
+    )
+    assert p0.status_code == 200
+    assert len(p0.json()["work_sample"]["attachments"]) == 2
+
+    p1 = client.put(
+        f"/api/sessions/{session_id}/work-samples/1",
+        json={
+            "accepted": True,
+            "task_format": "job_simulation",
+            "title": "CSV 指标异常核查",
+            "summary": "指标核查",
+            "scenario": "请检查 CSV 原始数据并指出异常点。",
+            "instructions": ["写出 3 条排查建议"],
+            "attachments": [att_csv],
+        },
+    )
+    assert p1.status_code == 200
+    assert len(p1.json()["work_sample"]["attachments"]) == 1
+
+    # Recruiter can fetch any attachment
+    rec_png = client.get(
+        f"/api/sessions/{session_id}/recruiter/attachments/{att_png['attachment_id']}"
+    )
+    assert rec_png.status_code == 200
+    assert rec_png.content == png_bytes
+
+    # Publish both slots
+    pub = client.post(f"/api/sessions/{session_id}/publish")
+    assert pub.status_code == 200
+
+    # Candidate CANNOT access attachments in lobby (published)
+    cand_lobby_att = client.get(
+        f"/api/sessions/{session_id}/candidate/attachments/{att_png['attachment_id']}"
+    )
+    assert cand_lobby_att.status_code == 403
+
+    # Begin assessment -> slot 0 active
+    begin = client.post(f"/api/sessions/{session_id}/candidate/begin")
+    assert begin.status_code == 200
+    ws_active = begin.json()["work_sample"]
+    assert [a["attachment_id"] for a in ws_active["attachments"]] == [
+        att_png["attachment_id"],
+        att_pdf["attachment_id"],
+    ]
+
+    # Candidate CAN fetch slot 0 PNG & PDF
+    cand_png = client.get(
+        f"/api/sessions/{session_id}/candidate/attachments/{att_png['attachment_id']}"
+    )
+    assert cand_png.status_code == 200
+    assert cand_png.content == png_bytes
+
+    cand_pdf = client.get(
+        f"/api/sessions/{session_id}/candidate/attachments/{att_pdf['attachment_id']}"
+    )
+    assert cand_pdf.status_code == 200
+    assert cand_pdf.content == pdf_bytes
+
+    # Candidate CANNOT fetch unrevealed slot 1 CSV while on slot 0
+    cand_csv_blocked = client.get(
+        f"/api/sessions/{session_id}/candidate/attachments/{att_csv['attachment_id']}"
+    )
+    assert cand_csv_blocked.status_code == 404
+
+    # Switch to slot 1 -> CSV accessible, burned slot 0 PNG now blocked
+    sw = client.post(f"/api/sessions/{session_id}/candidate/next-sample")
+    assert sw.status_code == 200
+    assert [a["attachment_id"] for a in sw.json()["work_sample"]["attachments"]] == [
+        att_csv["attachment_id"]
+    ]
+    assert (
+        client.get(
+            f"/api/sessions/{session_id}/candidate/attachments/{att_csv['attachment_id']}"
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(
+            f"/api/sessions/{session_id}/candidate/attachments/{att_png['attachment_id']}"
+        ).status_code
+        == 404
+    )
+
+
+def test_generate_multiple_ai_work_samples_preserving_recruiter_custom_slot() -> None:
+    """When recruiter adds a custom work sample in slot 0, preserve_existing=True generates 2 AI samples in slots 1 & 2 simultaneously."""
+    audit_payload = _sample_audit_dict("sess-preserve-custom")
+    create_resp = client.post(
+        "/api/sessions",
+        json={
+            "candidate_name": "赵阳",
+            "target_role": "高级后端开发工程师",
+            "job_description": "Python FastAPI + Redis + MySQL",
+            "resume_text": audit_payload["extracted_resume_text"],
+            "audit_result": audit_payload,
+            "lang": "en",
+        },
+    )
+    assert create_resp.status_code == 200
+    session_id = create_resp.json()["session_id"]
+
+    # Upload an attachment and save a custom work sample in slot 0
+    up = client.post(
+        f"/api/sessions/{session_id}/work-samples/attachments",
+        files={"file": ("arch.png", b"\x89PNG\r\n\x1a\narch", "image/png")},
+        data={"lang": "en"},
+    )
+    assert up.status_code == 200
+    att = up.json()
+
+    custom_put = client.put(
+        f"/api/sessions/{session_id}/work-samples/0",
+        json={
+            "accepted": True,
+            "source": "custom",
+            "task_format": "job_simulation",
+            "title": "Custom Recruiter Architecture Review",
+            "summary": "Custom Slot",
+            "scenario": "Inspect the attached architecture diagram and propose two failover improvements.",
+            "instructions": ["List 2 concrete failover fixes"],
+            "attachments": [att],
+        },
+    )
+    assert custom_put.status_code == 200
+
+    mock_batch = {
+        "work_samples": [
+            {
+                "slot_index": 1,
+                "task_format": "multi_select",
+                "zh": {
+                    "topic_tag": "缓存排查",
+                    "title": "Redis 热点 Key 故障研判",
+                    "scenario": "晚高峰缓存命中率跌至 60%。",
+                    "instructions": [],
+                    "questions": [
+                        {
+                            "id": "q1",
+                            "prompt": "优先排查哪一项？",
+                            "selection_mode": "single",
+                            "options": [
+                                {"id": "A", "label": "大 Key 与热点 Key"},
+                                {"id": "B", "label": "重启前端"},
+                                {"id": "C", "label": "修改 CSS"},
+                                {"id": "D", "label": "删除日志"},
+                            ],
+                        }
+                    ],
+                },
+                "en": {
+                    "topic_tag": "Cache Triage",
+                    "title": "Redis Hot-Key Outage Triage",
+                    "scenario": "Cache hit rate dropped to 60% during peak traffic.",
+                    "instructions": [],
+                    "questions": [
+                        {
+                            "id": "q1",
+                            "prompt": "What should you inspect first?",
+                            "selection_mode": "single",
+                            "options": [
+                                {"id": "A", "label": "Hot keys and big keys"},
+                                {"id": "B", "label": "Restart frontend"},
+                                {"id": "C", "label": "Edit CSS"},
+                                {"id": "D", "label": "Delete logs"},
+                            ],
+                        }
+                    ],
+                },
+                "correct_option_ids": {"q1": ["A"]},
+                "evaluation_criteria": ["Correctly prioritizes hot-key check"],
+            },
+            {
+                "slot_index": 2,
+                "task_format": "structured_qa",
+                "zh": {
+                    "topic_tag": "索引优化",
+                    "title": "慢查询排查简答",
+                    "scenario": "订单表分页查询延迟升至 3 秒。",
+                    "instructions": [],
+                    "questions": [
+                        {"id": "q1", "prompt": "如何快速定位与优化慢查询？"}
+                    ],
+                },
+                "en": {
+                    "topic_tag": "SQL Indexing",
+                    "title": "Slow Query Triage Q&A",
+                    "scenario": "Order pagination latency spiked to 3s.",
+                    "instructions": [],
+                    "questions": [
+                        {"id": "q1", "prompt": "How do you diagnose and optimize it?"}
+                    ],
+                },
+                "evaluation_criteria": ["Uses EXPLAIN and keyset pagination"],
+            },
+        ]
+    }
+
+    with patch(
+        "backend.services.deepseek_service._call_deepseek_json",
+        new=AsyncMock(return_value=mock_batch),
+    ):
+        gen_more = client.post(
+            f"/api/sessions/{session_id}/work-samples/generate",
+            json={"lang": "en", "count": 2, "preserve_existing": True},
+        )
+    assert gen_more.status_code == 200
+    samples = gen_more.json()["work_samples"]
+    assert [ws["slot_index"] for ws in samples] == [0, 1, 2]
+    # Slot 0 custom task and attachment MUST be preserved untouched
+    assert samples[0]["source"] == "custom"
+    assert samples[0]["accepted"] is True
+    assert samples[0]["en"]["title"] == "Custom Recruiter Architecture Review"
+    assert len(samples[0]["attachments"]) == 1
+    assert samples[0]["attachments"][0]["attachment_id"] == att["attachment_id"]
+    # Slots 1 and 2 populated by AI in the same batch
+    assert samples[1]["source"] == "ai"
+    assert samples[1]["en"]["title"] == "Redis Hot-Key Outage Triage"
+    assert samples[2]["source"] == "ai"
+    assert samples[2]["en"]["title"] == "Slow Query Triage Q&A"
+
+    # Calling preserve_existing again when all 3 slots are full returns 400
+    full_err = client.post(
+        f"/api/sessions/{session_id}/work-samples/generate",
+        json={"lang": "en", "count": 1, "preserve_existing": True},
+    )
+    assert full_err.status_code == 400
+
+
 @pytest.mark.skipif(
     os.getenv("RUN_LIVE_DEEPSEEK_TEST") != "1",
     reason="Set RUN_LIVE_DEEPSEEK_TEST=1 to run live DeepSeek API test",

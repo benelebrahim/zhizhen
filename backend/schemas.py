@@ -17,6 +17,7 @@ SessionStatus = Literal[
     "completed",
 ]
 TaskFormat = Literal["multi_select", "structured_qa", "code_edit", "job_simulation"]
+AttachmentKind = Literal["image", "pdf", "document", "data", "archive", "other"]
 SelectionMode = Literal["single", "multiple"]
 AssessmentPhase = Literal["reading", "answering"]
 IntegrityRiskLevel = Literal["clean", "suspicious", "high_risk"]
@@ -195,6 +196,16 @@ class WorkSampleLocaleContent(BaseModel):
         return "" if value is None else str(value)
 
 
+class WorkSampleAttachment(BaseModel):
+    attachment_id: str
+    filename: str
+    stored_filename: str = ""
+    mime_type: str = "application/octet-stream"
+    size_bytes: int = Field(default=0, ge=0)
+    kind: AttachmentKind = "other"
+    uploaded_at: str = ""
+
+
 class WorkSample(BaseModel):
     sample_id: str
     slot_index: Literal[0, 1, 2]
@@ -203,6 +214,7 @@ class WorkSample(BaseModel):
     accepted: bool = False
     zh: WorkSampleLocaleContent
     en: WorkSampleLocaleContent
+    attachments: list[WorkSampleAttachment] = Field(default_factory=list)
     evaluation_criteria: list[str] = Field(default_factory=list)
     correct_option_ids: dict[str, list[str]] = Field(default_factory=dict)
     grading_notes: str = ""
@@ -223,6 +235,7 @@ class CandidateWorkSample(BaseModel):
     task_format: TaskFormat = "structured_qa"
     zh: WorkSampleLocaleContent
     en: WorkSampleLocaleContent
+    attachments: list[WorkSampleAttachment] = Field(default_factory=list)
     reading_limit_sec: int = 120
     time_limit_sec: int = 300
 
@@ -370,10 +383,13 @@ class CreateSessionResponse(BaseModel):
 
 class GenerateWorkSamplesRequest(BaseModel):
     slot_index: Optional[Literal[0, 1, 2]] = None
+    slot_indices: Optional[list[Literal[0, 1, 2]]] = None
     task_format: Optional[TaskFormat] = None
     lang: Optional[SupportedLang] = None
     # Number of AI work samples to (re)generate at once when slot_index is omitted (1-3, default 3)
     count: Optional[int] = Field(default=None, ge=1, le=3)
+    # When True, keep existing work samples (e.g. recruiter-authored custom tasks) and AI-generate into empty slots
+    preserve_existing: bool = False
 
 
 class GenerateWorkSamplesResponse(BaseModel):
@@ -388,6 +404,7 @@ class UpdateWorkSampleRequest(BaseModel):
     task_format: Optional[TaskFormat] = None
     zh: Optional[WorkSampleLocaleContent] = None
     en: Optional[WorkSampleLocaleContent] = None
+    attachments: Optional[list[WorkSampleAttachment]] = None
     evaluation_criteria: Optional[list[str]] = None
     correct_option_ids: Optional[dict[str, list[str]]] = None
     grading_notes: Optional[str] = None
@@ -505,3 +522,8 @@ class CandidateSubmitResponse(BaseModel):
 
 class CandidateRecordingUploadResponse(BaseModel):
     uploaded: Literal[True] = True
+
+
+class DeleteAttachmentResponse(BaseModel):
+    deleted: Literal[True] = True
+    attachment_id: str

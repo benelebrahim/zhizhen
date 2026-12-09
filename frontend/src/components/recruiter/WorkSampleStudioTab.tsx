@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Briefcase,
@@ -8,16 +8,24 @@ import {
   CheckCircle2,
   Code2,
   Copy,
+  Download,
   Edit3,
   ExternalLink,
+  FileArchive,
+  FileCode,
+  FileText,
+  Image as ImageIcon,
   ListChecks,
   Loader2,
   Lock,
   MessageSquare,
+  Paperclip,
   Plus,
   RefreshCw,
   Send,
+  Sparkles,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { localizeError, useLanguage } from "@/lib/i18n";
@@ -25,14 +33,18 @@ import type { MessageKey } from "@/lib/messages";
 import {
   deleteWorkSample,
   generateWorkSamples,
+  getRecruiterAttachmentUrl,
   publishSession,
   updateWorkSample,
+  uploadWorkSampleAttachment,
 } from "@/lib/api";
 import type {
+  AttachmentKind,
   SessionRecord,
   SupportedLang,
   TaskFormat,
   WorkSample,
+  WorkSampleAttachment,
   WorkSampleLocaleContent,
   WorkSampleQuestion,
   WorkSampleSlotIndex,
@@ -44,6 +56,25 @@ interface WorkSampleStudioTabProps {
 }
 
 const ALL_SLOTS: readonly WorkSampleSlotIndex[] = [0, 1, 2];
+const MAX_ATTACHMENTS_PER_SAMPLE = 8;
+const ACCEPTED_ATTACHMENT_TYPES =
+  ".png,.jpg,.jpeg,.webp,.gif,.bmp,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.rtf,.odt,.ods,.odp,.txt,.md,.csv,.tsv,.json,.xml,.yaml,.yml,.sql,.py,.js,.ts,.tsx,.jsx,.html,.css,.log,.ini,.zip,.tar,.gz";
+
+function formatFileSize(bytes: number): string {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function AttachmentKindIcon({ kind }: { kind: AttachmentKind }) {
+  if (kind === "image") return <ImageIcon className="h-3.5 w-3.5 shrink-0" />;
+  if (kind === "pdf" || kind === "document")
+    return <FileText className="h-3.5 w-3.5 shrink-0" />;
+  if (kind === "data") return <FileCode className="h-3.5 w-3.5 shrink-0" />;
+  if (kind === "archive")
+    return <FileArchive className="h-3.5 w-3.5 shrink-0" />;
+  return <Paperclip className="h-3.5 w-3.5 shrink-0" />;
+}
 const FORMAT_KEYS: Record<TaskFormat, MessageKey> = {
   job_simulation: "formatJobSimulation",
   multi_select: "formatMultiSelect",
@@ -184,6 +215,8 @@ export default function WorkSampleStudioTab({
   }, [isLocked, session.work_samples]);
 
   const [isGeneratingAll, setIsGeneratingAll] = useState(false);
+  const [isGeneratingMore, setIsGeneratingMore] = useState(false);
+  const [addAiCount, setAddAiCount] = useState<number>(2);
   const [regeneratingSlot, setRegeneratingSlot] =
     useState<WorkSampleSlotIndex | null>(null);
   const [removingSlot, setRemovingSlot] =
@@ -213,12 +246,35 @@ export default function WorkSampleStudioTab({
   >({});
   const [editGradingNotes, setEditGradingNotes] = useState("");
   const [editCriteriaText, setEditCriteriaText] = useState("");
+  const [editAttachments, setEditAttachments] = useState<
+    WorkSampleAttachment[]
+  >([]);
+  const [isUploadingAttachment, setIsUploadingAttachment] = useState(false);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const [isDraggingFiles, setIsDraggingFiles] = useState(false);
+  const [previewImage, setPreviewImage] = useState<{
+    url: string;
+    filename: string;
+  } | null>(null);
+  const attachmentInputRef = useRef<HTMLInputElement | null>(null);
   const [isSavingCustom, setIsSavingCustom] = useState(false);
 
   const samplesBySlot = new Map<WorkSampleSlotIndex, WorkSample>();
   for (const ws of session.work_samples) {
     samplesBySlot.set(ws.slot_index, ws);
   }
+  const openSlots = ALL_SLOTS.filter((s) => !samplesBySlot.has(s));
+  const openSlotCount = openSlots.length;
+  const hasExistingWithOpenSlots =
+    session.work_samples.length > 0 && openSlotCount > 0;
+
+  useEffect(() => {
+    if (openSlotCount > 0) {
+      setAddAiCount((prev) =>
+        prev >= 1 && prev <= openSlotCount ? prev : openSlotCount
+      );
+    }
+  }, [openSlotCount]);
 
   const effectiveSlotCount = isLocked
     ? Math.max(1, Math.min(3, session.work_samples.length || 1))
@@ -258,6 +314,70 @@ export default function WorkSampleStudioTab({
     } finally {
       setIsGeneratingAll(false);
     }
+  };
+
+  const handleGenerateMoreWithAi = async () => {
+    if (openSlotCount <= 0) return;
+    setErrorMsg(null);
+    setIsGeneratingMore(true);
+    try {
+      const targetCount = Math.max(1, Math.min(openSlotCount, addAiCount));
+      const res = await generateWorkSamples(session.session_id, {
+        lang: language,
+        count: targetCount,
+        preserve_existing: true,
+      });
+      setVisibleSlotCount(Math.max(1, Math.min(3, res.work_samples.length)));
+      await onSessionUpdated();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t("errAudit"));
+    } finally {
+      setIsGeneratingMore(false);
+    }
+  };
+
+  const handleUploadAttachments = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList);
+    if (files.length === 0) return;
+    setAttachmentError(null);
+
+    const remaining = MAX_ATTACHMENTS_PER_SAMPLE - editAttachments.length;
+    if (remaining <= 0) {
+      setAttachmentError(t("attachmentsMaxReached"));
+      return;
+    }
+
+    const toUpload = files.slice(0, remaining);
+    if (files.length > remaining) {
+      setAttachmentError(t("attachmentsMaxReached"));
+    }
+
+    setIsUploadingAttachment(true);
+    try {
+      for (const file of toUpload) {
+        const uploaded = await uploadWorkSampleAttachment(
+          session.session_id,
+          file,
+          language
+        );
+        setEditAttachments((prev) => [...prev, uploaded]);
+      }
+    } catch (err) {
+      setAttachmentError(
+        err instanceof Error ? err.message : t("errValidation")
+      );
+    } finally {
+      setIsUploadingAttachment(false);
+      if (attachmentInputRef.current) {
+        attachmentInputRef.current.value = "";
+      }
+    }
+  };
+
+  const handleRemoveEditAttachment = (attachmentId: string) => {
+    setEditAttachments((prev) =>
+      prev.filter((att) => att.attachment_id !== attachmentId)
+    );
   };
 
   const handleAddSlot = () => {
@@ -341,6 +461,7 @@ export default function WorkSampleStudioTab({
       setEditCorrectInputs(corrStrMap);
       setEditGradingNotes(existing.grading_notes || "");
       setEditCriteriaText(existing.evaluation_criteria.join("\n"));
+      setEditAttachments(existing.attachments ? [...existing.attachments] : []);
     } else {
       const z = emptyLocaleContent(fmt);
       const e = emptyLocaleContent(fmt);
@@ -351,7 +472,9 @@ export default function WorkSampleStudioTab({
       setEditCorrectInputs({ q1: "A", q2: "B" });
       setEditGradingNotes("");
       setEditCriteriaText("");
+      setEditAttachments([]);
     }
+    setAttachmentError(null);
     setEditingSlot(slotIndex);
   };
 
@@ -595,6 +718,7 @@ export default function WorkSampleStudioTab({
         accepted: true,
         zh: builtZh,
         en: builtEn,
+        attachments: editAttachments,
         correct_option_ids:
           editFormat === "multi_select" ? builtCorrectMap : {},
         grading_notes: editGradingNotes.trim(),
@@ -654,13 +778,69 @@ export default function WorkSampleStudioTab({
 
         {!isLocked && (
           <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {hasExistingWithOpenSlots && (
+              <>
+                <label className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
+                  <span>{t("generateMoreCountLabel")}</span>
+                  <select
+                    aria-label={t("generateMoreCountLabel")}
+                    value={addAiCount}
+                    onChange={(e) => setAddAiCount(Number(e.target.value))}
+                    disabled={
+                      isGeneratingMore ||
+                      isGeneratingAll ||
+                      regeneratingSlot !== null
+                    }
+                    className="h-10 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] px-2.5 text-xs font-semibold text-[#1F2937] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
+                  >
+                    {Array.from({ length: openSlotCount }, (_, idx) => idx + 1).map(
+                      (n) => (
+                        <option key={n} value={n}>
+                          {t("generateCountOption", { count: n })}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => void handleGenerateMoreWithAi()}
+                  disabled={
+                    isGeneratingMore ||
+                    isGeneratingAll ||
+                    regeneratingSlot !== null
+                  }
+                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[6px] bg-[#426EFF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9] disabled:opacity-50"
+                >
+                  {isGeneratingMore ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {t(
+                      isGeneratingMore
+                        ? "generatingMoreAi"
+                        : "generateMoreAiBtn",
+                      { count: addAiCount }
+                    )}
+                  </span>
+                </button>
+              </>
+            )}
+
             <label className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
               <span>{t("generateCountLabel")}</span>
               <select
                 aria-label={t("generateCountLabel")}
                 value={generateCount}
                 onChange={(e) => setGenerateCount(Number(e.target.value))}
-                disabled={isGeneratingAll || regeneratingSlot !== null}
+                disabled={
+                  isGeneratingAll ||
+                  isGeneratingMore ||
+                  regeneratingSlot !== null
+                }
                 className="h-10 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] px-2.5 text-xs font-semibold text-[#1F2937] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
               >
                 {[1, 2, 3].map((n) => (
@@ -674,8 +854,16 @@ export default function WorkSampleStudioTab({
             <button
               type="button"
               onClick={() => void handleGenerateAll()}
-              disabled={isGeneratingAll || regeneratingSlot !== null}
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[6px] bg-[#426EFF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9] disabled:opacity-50"
+              disabled={
+                isGeneratingAll ||
+                isGeneratingMore ||
+                regeneratingSlot !== null
+              }
+              className={
+                hasExistingWithOpenSlots
+                  ? "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#E5E7EB] bg-white px-3.5 text-xs font-semibold text-[#1F2937] transition-colors hover:bg-[#F4F6F9] disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
+                  : "inline-flex h-10 shrink-0 items-center gap-2 rounded-[6px] bg-[#426EFF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9] disabled:opacity-50"
+              }
             >
               {isGeneratingAll ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -698,7 +886,11 @@ export default function WorkSampleStudioTab({
               <button
                 type="button"
                 onClick={handleAddSlot}
-                disabled={isGeneratingAll || regeneratingSlot !== null}
+                disabled={
+                  isGeneratingAll ||
+                  isGeneratingMore ||
+                  regeneratingSlot !== null
+                }
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#CCD8FF] bg-[#EFF3FF] px-3.5 text-xs font-semibold text-[#426EFF] transition-colors hover:bg-[#EFF3FF] disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#426EFF]"
               >
                 <Plus className="h-3.5 w-3.5" />
@@ -1000,7 +1192,7 @@ export default function WorkSampleStudioTab({
               </div>
 
               {/* Card Content */}
-              <div className="flex-1 space-y-3 p-4">
+              <div className="zp-sample-body flex-1 space-y-3 p-4">
                 <h3
                   dir="auto"
                   className="text-sm font-semibold leading-snug text-[#1F2937] dark:text-[#F3F4F6]"
@@ -1153,6 +1345,90 @@ export default function WorkSampleStudioTab({
                           </div>
                         );
                       })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Attached Reference Files Preview (Recruiter Card) */}
+                {sample.attachments && sample.attachments.length > 0 && (
+                  <div className="space-y-2 rounded-[6px] border border-[#E5E7EB] bg-[#F8F9FB] p-2.5 dark:border-[#2A333E] dark:bg-[#0F141A]">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] dark:text-[#9AA5B1]">
+                      <Paperclip className="h-3.5 w-3.5 text-[#426EFF]" />
+                      <span>
+                        {t("attachmentsCardHeading", {
+                          count: sample.attachments.length,
+                        })}
+                      </span>
+                    </div>
+                    {sample.attachments.some((a) => a.kind === "image") && (
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {sample.attachments
+                          .filter((a) => a.kind === "image")
+                          .map((att) => {
+                            const url = getRecruiterAttachmentUrl(
+                              session.session_id,
+                              att.attachment_id
+                            );
+                            return (
+                              <button
+                                key={att.attachment_id}
+                                type="button"
+                                onClick={() =>
+                                  setPreviewImage({
+                                    url,
+                                    filename: att.filename,
+                                  })
+                                }
+                                title={att.filename}
+                                className="group relative overflow-hidden rounded border border-[#E5E7EB] bg-white dark:border-[#2A333E] dark:bg-[#1A2027]"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={url}
+                                  alt={att.filename}
+                                  className="h-16 w-full object-cover transition-transform group-hover:scale-105"
+                                />
+                              </button>
+                            );
+                          })}
+                      </div>
+                    )}
+                    <div className="space-y-1">
+                      {sample.attachments
+                        .filter((a) => a.kind !== "image")
+                        .map((att) => {
+                          const url = getRecruiterAttachmentUrl(
+                            session.session_id,
+                            att.attachment_id,
+                            att.kind !== "pdf"
+                          );
+                          return (
+                            <a
+                              key={att.attachment_id}
+                              href={url}
+                              target={att.kind === "pdf" ? "_blank" : undefined}
+                              rel={
+                                att.kind === "pdf"
+                                  ? "noopener noreferrer"
+                                  : undefined
+                              }
+                              download={
+                                att.kind === "pdf" ? undefined : att.filename
+                              }
+                              className="flex items-center justify-between gap-2 rounded border border-[#E5E7EB] bg-white px-2 py-1.5 text-xs text-[#1F2937] hover:border-[#426EFF] hover:text-[#426EFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
+                            >
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <AttachmentKindIcon kind={att.kind} />
+                                <span className="truncate font-medium">
+                                  {att.filename}
+                                </span>
+                              </span>
+                              <span className="shrink-0 font-mono text-[11px] text-[#9CA3AF]">
+                                {formatFileSize(att.size_bytes)}
+                              </span>
+                            </a>
+                          );
+                        })}
                     </div>
                   </div>
                 )}
@@ -1767,6 +2043,173 @@ export default function WorkSampleStudioTab({
                   </div>
                 )}
 
+                {/* Reference Attachments Uploader (Images, PDFs, Office Docs, Data/Code, Archives) */}
+                <div className="space-y-2.5 rounded-lg border border-[#E5E7EB] bg-[#F8F9FB] p-3.5 dark:border-[#2A333E] dark:bg-[#0F141A]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="flex items-center gap-1.5 text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+                      <Paperclip className="h-3.5 w-3.5 text-[#426EFF]" />
+                      <span>{t("fieldAttachmentsLabel")}</span>
+                    </label>
+                    <span className="font-mono text-xs text-[#6B7280] dark:text-[#9AA5B1]">
+                      {editAttachments.length} / {MAX_ATTACHMENTS_PER_SAMPLE}
+                    </span>
+                  </div>
+
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setIsDraggingFiles(true);
+                    }}
+                    onDragLeave={() => setIsDraggingFiles(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setIsDraggingFiles(false);
+                      if (e.dataTransfer.files?.length) {
+                        void handleUploadAttachments(e.dataTransfer.files);
+                      }
+                    }}
+                    className={`flex flex-col items-center justify-center gap-2 rounded-[6px] border border-dashed px-4 py-4 text-center transition-colors ${
+                      isDraggingFiles
+                        ? "border-[#426EFF] bg-[#EFF3FF] dark:bg-[#162238]"
+                        : "border-[#D1D5DB] bg-white dark:border-[#2A333E] dark:bg-[#1A2027]"
+                    }`}
+                  >
+                    <input
+                      ref={attachmentInputRef}
+                      type="file"
+                      multiple
+                      accept={ACCEPTED_ATTACHMENT_TYPES}
+                      onChange={(e) => {
+                        if (e.target.files?.length) {
+                          void handleUploadAttachments(e.target.files);
+                        }
+                      }}
+                      className="hidden"
+                    />
+                    <p className="text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
+                      {t("attachmentsDropHint")}
+                    </p>
+                    <button
+                      type="button"
+                      disabled={
+                        isUploadingAttachment ||
+                        editAttachments.length >= MAX_ATTACHMENTS_PER_SAMPLE
+                      }
+                      onClick={() => attachmentInputRef.current?.click()}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#CCD8FF] bg-[#EFF3FF] px-3 text-xs font-semibold text-[#426EFF] hover:bg-[#E1EAFF] disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#7FA2FF]"
+                    >
+                      {isUploadingAttachment ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Upload className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {t(
+                          isUploadingAttachment
+                            ? "attachmentsUploading"
+                            : "attachmentsUploadBtn"
+                        )}
+                      </span>
+                    </button>
+                  </div>
+
+                  {attachmentError && (
+                    <div className="flex items-start gap-2 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{localizeError(attachmentError, t)}</span>
+                    </div>
+                  )}
+
+                  {editAttachments.length > 0 && (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {editAttachments.map((att) => {
+                        const url = getRecruiterAttachmentUrl(
+                          session.session_id,
+                          att.attachment_id
+                        );
+                        return (
+                          <div
+                            key={att.attachment_id}
+                            className="flex items-center gap-2.5 rounded-[6px] border border-[#E5E7EB] bg-white p-2 dark:border-[#2A333E] dark:bg-[#1A2027]"
+                          >
+                            {att.kind === "image" ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewImage({
+                                    url,
+                                    filename: att.filename,
+                                  })
+                                }
+                                className="h-11 w-14 shrink-0 overflow-hidden rounded border border-[#E5E7EB] dark:border-[#2A333E]"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={url}
+                                  alt={att.filename}
+                                  className="h-full w-full object-cover"
+                                />
+                              </button>
+                            ) : (
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-[#E5E7EB] bg-[#F8F9FB] text-[#426EFF] dark:border-[#2A333E] dark:bg-[#0F141A]">
+                                <AttachmentKindIcon kind={att.kind} />
+                              </div>
+                            )}
+
+                            <div className="min-w-0 flex-1">
+                              <p
+                                title={att.filename}
+                                className="truncate text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]"
+                              >
+                                {att.filename}
+                              </p>
+                              <div className="mt-0.5 flex items-center gap-2 text-[11px] text-[#9CA3AF]">
+                                <span>{formatFileSize(att.size_bytes)}</span>
+                                <a
+                                  href={
+                                    att.kind === "image" || att.kind === "pdf"
+                                      ? url
+                                      : getRecruiterAttachmentUrl(
+                                          session.session_id,
+                                          att.attachment_id,
+                                          true
+                                        )
+                                  }
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-0.5 text-[#426EFF] hover:underline"
+                                >
+                                  {att.kind === "image" ||
+                                  att.kind === "pdf" ? (
+                                    <span>{t("attachmentsOpenPreview")}</span>
+                                  ) : (
+                                    <>
+                                      <Download className="h-3 w-3" />
+                                      <span>{t("attachmentsDownloadBtn")}</span>
+                                    </>
+                                  )}
+                                </a>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleRemoveEditAttachment(att.attachment_id)
+                              }
+                              title={t("attachmentsRemoveBtn")}
+                              aria-label={t("attachmentsRemoveBtn")}
+                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-[#E5E7EB] text-[#9CA3AF] hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:border-[#2A333E] dark:hover:text-red-400"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-[#1F2937] dark:text-[#F3F4F6]">
@@ -1816,6 +2259,40 @@ export default function WorkSampleStudioTab({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Image Lightbox Modal for Recruiter Attachment Preview */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div
+            className="relative max-h-[90vh] max-w-4xl overflow-hidden rounded-lg border border-[#2A333E] bg-white p-3 shadow-2xl dark:bg-[#1A2027]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2 flex items-center justify-between gap-4">
+              <span className="truncate text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+                {previewImage.filename}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPreviewImage(null)}
+                className="inline-flex h-7 w-7 items-center justify-center rounded border border-[#E5E7EB] text-[#6B7280] hover:bg-[#F4F6F9] dark:border-[#2A333E] dark:text-[#9AA5B1]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={previewImage.url}
+              alt={previewImage.filename}
+              className="max-h-[78vh] max-w-full rounded object-contain"
+            />
           </div>
         </div>
       )}

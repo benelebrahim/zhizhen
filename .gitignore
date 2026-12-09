@@ -19,6 +19,7 @@ __pycache__/
 data/raw_cvs/
 backend/data/
 backend/data/recordings/
+backend/data/attachments/
 backend/data/sessions.json
 *.pdf
 *.docx

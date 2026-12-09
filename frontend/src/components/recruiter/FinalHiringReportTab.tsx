@@ -25,6 +25,7 @@ import {
   VideoOff,
   XCircle,
 } from "lucide-react";
+import ZhiZhenLogo from "@/components/ZhiZhenLogo";
 import { getRecruiterRecordingUrl } from "@/lib/api";
 import { localizeSystemDetail, localizeTranscriptLine, useLanguage, type Translator } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/messages";
@@ -460,47 +461,367 @@ export default function FinalHiringReportTab({
 
 
   return (
-    <div className="zp-final-report print-full-width space-y-4">
+    <div className="zp-final-report print-full-width space-y-5">
+      {/* Top Action Strip (Hidden in Print) */}
       <div className="no-print flex items-center justify-end">
-        <button type="button" onClick={()=>window.print()} className="zp-primary"><Printer/>{t("printReportBtn")}</button>
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#426EFF] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#3158D9]"
+        >
+          <Printer className="h-4 w-4" />
+          <span>{t("printReportBtn")}</span>
+        </button>
       </div>
-      <section className="zp-report-certificate print-card zp-card">
-        <p className="zp-report-label">{t("reportCertBadge")}</p><h1><bdi>{session.candidate_name}</bdi></h1>
-        <p>{t("targetRoleLabel")}: <bdi>{session.target_role}</bdi></p>
-        <div className="zp-report-meta">
-          <span>{t("reportIdLabel")}: <bdi>{session.session_id.slice(0,12).toUpperCase()}</bdi></span>
-          {submittedFormatted&&<span>{t("evaluatedAtLabel")}: {submittedFormatted}</span>}
-          <strong>{t("timeUsedLabel",{min:Math.floor(elapsed/60),sec:elapsed%60})}</strong>
-          <span>{t("trialsUsedReportLabel",{used:Math.max(1,session.trials_used),max:session.total_samples||session.max_selection_trials||session.work_samples.length||1})}</span>
+
+      {/* Certificate Header & Score Matrix */}
+      <section className="print-card rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:p-7 dark:border-[#263145] dark:bg-[#131924]">
+        <div className="flex flex-col justify-between gap-4 border-b border-slate-200/80 pb-5 sm:flex-row sm:items-start print:flex-row print:items-start dark:border-[#263145]">
+          <div className="min-w-0 flex-1">
+            <div className="mb-3 flex flex-wrap items-center gap-2.5">
+              <ZhiZhenLogo variant="horizontal" size="sm" />
+              <span className="h-4 w-px shrink-0 bg-slate-200 dark:bg-slate-700" />
+              <span className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
+                {t("reportCertBadge")}
+              </span>
+            </div>
+            <h1 className="print-text-dark text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              <bdi>{session.candidate_name}</bdi>
+            </h1>
+            <p className="print-text-muted mt-1 text-sm text-slate-600 dark:text-slate-400">
+              {t("targetRoleLabel")}: <bdi>{session.target_role}</bdi>
+            </p>
+          </div>
+
+          <div className="print-text-muted shrink-0 space-y-1 text-[13.5px] text-slate-500 sm:text-right print:text-right dark:text-slate-400">
+            <p className="font-mono">
+              {t("reportIdLabel")}:{" "}
+              {session.session_id.slice(0, 12).toUpperCase()}
+            </p>
+            {submittedFormatted && (
+              <p>
+                {t("evaluatedAtLabel")}: {submittedFormatted}
+              </p>
+            )}
+            <p>
+              {t("timeUsedLabel", {
+                min: Math.floor(elapsed / 60),
+                sec: elapsed % 60,
+              })}{" "}
+              ·{" "}
+              {t("trialsUsedReportLabel", {
+                used: Math.max(1, session.trials_used),
+                max:
+                  session.total_samples ||
+                  session.max_selection_trials ||
+                  session.work_samples.length ||
+                  1,
+              })}
+            </p>
+          </div>
         </div>
-        <div className="zp-recommendation"><span>{t("finalRecommendationLabel")}</span><span className={`zp-status ${recMeta.badge}`}>{t(recMeta.labelKey)}</span></div>
-        <p className="zp-verdict" dir="auto">{evaluation.hiring_manager_verdict}</p>
-        <div className="zp-score-row zp-report-scores">
-          <span>{t("scoreResumeWeight")} <strong>{session.audit_result.authenticity_score}{t("outOf100")}</strong></span>
-          <span>{t("scoreTaskWeight")} <strong>{evaluation.task_score}{t("outOf100")}</strong></span>
-          <span className="zp-trust">{t("scoreCombinedTrust")} <strong>{evaluation.combined_trust_score}{t("outOf100")}</strong></span>
+
+        {/* Hiring Recommendation Banner */}
+        <div
+          className={`mt-5 flex items-start gap-3.5 rounded-xl border p-5 ${recMeta.banner}`}
+        >
+          <div className="mt-0.5 shrink-0">{recMeta.icon}</div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="text-[13px] font-medium opacity-85">
+                {t("finalRecommendationLabel")}
+              </span>
+              <span
+                className={`rounded-md px-2.5 py-0.5 text-xs font-semibold ${recMeta.badge}`}
+              >
+                {t(recMeta.labelKey)}
+              </span>
+            </div>
+            <p
+              dir="auto"
+              className="print-text-dark mt-2 text-[15px] leading-relaxed"
+            >
+              {evaluation.hiring_manager_verdict}
+            </p>
+          </div>
+        </div>
+
+        {/* 3-Column Score Matrix */}
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 print:grid-cols-3 print:gap-2.5">
+          <div className="print-surface-subtle rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#263145] dark:bg-[#0B0F17]">
+            <p className="print-text-muted text-[13.5px] font-medium text-slate-600 dark:text-slate-400">
+              {t("scoreResumeWeight")}
+            </p>
+            <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
+              {session.audit_result.authenticity_score}
+              <span className="ml-1.5 text-sm font-normal text-slate-400">
+                {t("outOf100")}
+              </span>
+            </p>
+          </div>
+
+          <div className="print-surface-subtle rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#263145] dark:bg-[#0B0F17]">
+            <p className="print-text-muted text-[13.5px] font-medium text-slate-600 dark:text-slate-400">
+              {t("scoreTaskWeight")}
+            </p>
+            <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
+              {evaluation.task_score}
+              <span className="ml-1.5 text-sm font-normal text-slate-400">
+                {t("outOf100")}
+              </span>
+            </p>
+          </div>
+
+          <div className="print-surface-subtle rounded-xl border border-[#BBD2FF] bg-[#EFF4FF]/80 p-4 dark:border-[#2B436E] dark:bg-[#16243D]/70">
+            <p className="print-text-muted text-[13.5px] font-semibold text-[#426EFF] dark:text-[#60A5FA]">
+              {t("scoreCombinedTrust")}
+            </p>
+            <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-[#426EFF] dark:text-[#60A5FA]">
+              {evaluation.combined_trust_score}
+              <span className="ml-1.5 text-sm font-normal opacity-80">
+                {t("outOf100")}
+              </span>
+            </p>
+          </div>
         </div>
       </section>
-      <section className="print-card zp-card zp-integrity">
-        <div className="zp-card-heading"><h2>{t("integritySectionTitle")}</h2><span className={`zp-status ${integRiskMeta.badgeCls}`}>{t(integRiskMeta.labelKey)}</span></div>
-        <table className="zp-integrity-table"><tbody>
-          <tr><th>{t("kpiTabSwitchesLabel")}</th><td>{t("kpiTabSwitchesVal",{tabs:integrity.tab_switch_count,sec:integrity.total_away_sec})}</td></tr>
-          <tr><th>{t("kpiScreenshotsLabel")}</th><td>{t("kpiScreenshotsVal",{shots:integrity.screenshot_attempt_count??0,rShots:integrity.reading_phase_events.screenshot_attempt_count??0,aShots:integrity.answering_phase_events.screenshot_attempt_count??0})}</td></tr>
-          <tr><th>{t("kpiCopyPasteLabel")}</th><td>{t("kpiCopyPasteVal",{copy:integrity.copy_attempt_count+integrity.cut_attempt_count,paste:integrity.paste_attempt_count})}</td></tr>
-          <tr><th>{t("kpiFocusAnomaliesLabel")}</th><td>{t("kpiFocusAnomaliesVal",{blur:integrity.window_blur_count,dev:integrity.devtools_shortcut_count,burst:integrity.abnormal_text_burst_count})}</td></tr>
-          <tr><th>{t("kpiFullscreenExitsLabel")}</th><td>{t("kpiFullscreenExitsVal",{count:integrity.fullscreen_exit_count??0})}</td></tr>
-          <tr><th>{t("kpiCameraDisconnectsLabel")}</th><td>{t("kpiCameraDisconnectsVal",{count:integrity.camera_disconnect_count??0})}</td></tr>
-          <tr><th>{t("kpiSamplesUsedLabel")}</th><td>{t("kpiSamplesUsedVal",{used:Math.max(1,session.trials_used),total:session.total_samples||session.max_selection_trials||session.work_samples.length||1,final:completedSampleNum})}</td></tr>
-        </tbody></table>
-        <p className="zp-meta">{t("phaseSplitSummary",{rTabs:integrity.reading_phase_events.tab_switch_count,rCp:integrity.reading_phase_events.copy_attempt_count+integrity.reading_phase_events.paste_attempt_count+integrity.reading_phase_events.cut_attempt_count,rShots:integrity.reading_phase_events.screenshot_attempt_count??0,aTabs:integrity.answering_phase_events.tab_switch_count,aCp:integrity.answering_phase_events.copy_attempt_count+integrity.answering_phase_events.paste_attempt_count+integrity.answering_phase_events.cut_attempt_count,aShots:integrity.answering_phase_events.screenshot_attempt_count??0})}</p>
-        {integrity.events.length===0?<p className="zp-meta">{t("timelineEmptyNote")}</p>:<>
-          <button className="zp-timeline-toggle no-print" type="button" aria-expanded={showTimeline} onClick={()=>setShowTimeline(prev=>!prev)}>{showTimeline?<ChevronUp/>:<ChevronDown/>}{t(showTimeline?"toggleTimelineHide":"toggleTimelineShow",{count:integrity.events.length})}</button>
-          <div className={`zp-event-log ${showTimeline?"":"is-collapsed"}`}>
-            <table><thead><tr><th>{t("eventTime")}</th><th>{t("eventPhase")}</th><th>{t("eventSample")}</th><th>{t("eventDescription")}</th></tr></thead><tbody>
-            {integrity.events.map(ev=><tr key={ev.event_id}><td>{new Date(ev.server_ts_ms).toLocaleTimeString(locale,{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</td><td>{t(ev.phase==="reading"?"phaseTagReading":"phaseTagAnswering")}</td><td>{t("sampleTagShort",{num:ev.sample_slot+1})}</td><td>{describeIntegrityEvent(ev,t)}</td></tr>)}
-            </tbody></table>
+
+      {/* Dedicated Assessment Integrity & Anti-Cheat Audit Panel */}
+      <section className="print-card rounded-xl border border-slate-200/90 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 pb-3.5 dark:border-[#263145]">
+          <div className="flex items-center gap-2">
+            {integRiskMeta.icon}
+            <h2 className="print-text-dark text-base font-semibold text-slate-900 dark:text-slate-100">
+              {t("integritySectionTitle")}
+            </h2>
           </div>
-        </>}
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold ${integRiskMeta.badgeCls}`}
+          >
+            {t(integRiskMeta.labelKey)}
+          </span>
+        </div>
+
+        {/* 7-Card Integrity KPI Strip */}
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 print:gap-2">
+          <div className="print-surface-subtle rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-[#263145] dark:bg-[#0B0F17]">
+            <span className="print-text-muted text-xs text-slate-500 dark:text-slate-400">
+              {t("kpiTabSwitchesLabel")}
+            </span>
+            <p className="print-text-dark mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-50">
+              {t("kpiTabSwitchesVal", {
+                tabs: integrity.tab_switch_count,
+                sec: integrity.total_away_sec,
+              })}
+            </p>
+          </div>
+
+          <div
+            className={`print-surface-subtle rounded-lg border p-3.5 ${
+              (integrity.screenshot_attempt_count ?? 0) >= 1
+                ? "border-red-300 bg-red-50/70 dark:border-red-800 dark:bg-red-950/35"
+                : "border-slate-200/80 bg-slate-50/70 dark:border-[#263145] dark:bg-[#0B0F17]"
+            }`}
+          >
+            <span className="print-text-muted text-xs text-slate-500 dark:text-slate-400">
+              {t("kpiScreenshotsLabel")}
+            </span>
+            <p
+              className={`mt-1 font-mono text-sm font-bold ${
+                (integrity.screenshot_attempt_count ?? 0) >= 1
+                  ? "text-red-700 dark:text-red-300"
+                  : "print-text-dark text-slate-900 dark:text-slate-50"
+              }`}
+            >
+              {t("kpiScreenshotsVal", {
+                shots: integrity.screenshot_attempt_count ?? 0,
+                rShots:
+                  integrity.reading_phase_events.screenshot_attempt_count ?? 0,
+                aShots:
+                  integrity.answering_phase_events.screenshot_attempt_count ??
+                  0,
+              })}
+            </p>
+          </div>
+
+          <div className="print-surface-subtle rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-[#263145] dark:bg-[#0B0F17]">
+            <span className="print-text-muted text-xs text-slate-500 dark:text-slate-400">
+              {t("kpiCopyPasteLabel")}
+            </span>
+            <p className="print-text-dark mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-50">
+              {t("kpiCopyPasteVal", {
+                copy:
+                  integrity.copy_attempt_count + integrity.cut_attempt_count,
+                paste: integrity.paste_attempt_count,
+              })}
+            </p>
+          </div>
+
+          <div className="print-surface-subtle rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-[#263145] dark:bg-[#0B0F17]">
+            <span className="print-text-muted text-xs text-slate-500 dark:text-slate-400">
+              {t("kpiFocusAnomaliesLabel")}
+            </span>
+            <p className="print-text-dark mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-50">
+              {t("kpiFocusAnomaliesVal", {
+                blur: integrity.window_blur_count,
+                dev: integrity.devtools_shortcut_count,
+                burst: integrity.abnormal_text_burst_count,
+              })}
+            </p>
+          </div>
+
+          <div className="print-surface-subtle rounded-lg border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-[#263145] dark:bg-[#0B0F17]">
+            <span className="print-text-muted text-xs text-slate-500 dark:text-slate-400">
+              {t("kpiSamplesUsedLabel")}
+            </span>
+            <p className="print-text-dark mt-1 font-mono text-sm font-bold text-slate-900 dark:text-slate-50">
+              {t("kpiSamplesUsedVal", {
+                used: Math.max(1, session.trials_used),
+                total:
+                  session.total_samples ||
+                  session.max_selection_trials ||
+                  session.work_samples.length ||
+                  1,
+                final: completedSampleNum,
+              })}
+            </p>
+          </div>
+
+          <div
+            className={`print-surface-subtle rounded-lg border p-3.5 ${
+              (integrity.fullscreen_exit_count ?? 0) >= 2
+                ? "border-red-300 bg-red-50/70 dark:border-red-800 dark:bg-red-950/35"
+                : (integrity.fullscreen_exit_count ?? 0) === 1
+                ? "border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/35"
+                : "border-slate-200/80 bg-slate-50/70 dark:border-[#263145] dark:bg-[#0B0F17]"
+            }`}
+          >
+            <span className="print-text-muted text-xs text-slate-500 dark:text-slate-400">
+              {t("kpiFullscreenExitsLabel")}
+            </span>
+            <p
+              className={`mt-1 font-mono text-sm font-bold ${
+                (integrity.fullscreen_exit_count ?? 0) >= 2
+                  ? "text-red-700 dark:text-red-300"
+                  : (integrity.fullscreen_exit_count ?? 0) === 1
+                  ? "text-amber-800 dark:text-amber-300"
+                  : "print-text-dark text-slate-900 dark:text-slate-50"
+              }`}
+            >
+              {t("kpiFullscreenExitsVal", {
+                count: integrity.fullscreen_exit_count ?? 0,
+              })}
+            </p>
+          </div>
+
+          <div
+            className={`print-surface-subtle rounded-lg border p-3.5 ${
+              (integrity.camera_disconnect_count ?? 0) >= 1
+                ? "border-red-300 bg-red-50/70 dark:border-red-800 dark:bg-red-950/35"
+                : "border-slate-200/80 bg-slate-50/70 dark:border-[#263145] dark:bg-[#0B0F17]"
+            }`}
+          >
+            <span className="print-text-muted text-xs text-slate-500 dark:text-slate-400">
+              {t("kpiCameraDisconnectsLabel")}
+            </span>
+            <p
+              className={`mt-1 font-mono text-sm font-bold ${
+                (integrity.camera_disconnect_count ?? 0) >= 1
+                  ? "text-red-700 dark:text-red-300"
+                  : "print-text-dark text-slate-900 dark:text-slate-50"
+              }`}
+            >
+              {t("kpiCameraDisconnectsVal", {
+                count: integrity.camera_disconnect_count ?? 0,
+              })}
+            </p>
+          </div>
+        </div>
+
+        {/* Reading vs Answering Phase Split */}
+        <p className="print-text-muted mt-3.5 text-xs text-slate-500 dark:text-slate-400">
+          {t("phaseSplitSummary", {
+            rTabs: integrity.reading_phase_events.tab_switch_count,
+            rCp:
+              integrity.reading_phase_events.copy_attempt_count +
+              integrity.reading_phase_events.paste_attempt_count +
+              integrity.reading_phase_events.cut_attempt_count,
+            rShots:
+              integrity.reading_phase_events.screenshot_attempt_count ?? 0,
+            aTabs: integrity.answering_phase_events.tab_switch_count,
+            aCp:
+              integrity.answering_phase_events.copy_attempt_count +
+              integrity.answering_phase_events.paste_attempt_count +
+              integrity.answering_phase_events.cut_attempt_count,
+            aShots:
+              integrity.answering_phase_events.screenshot_attempt_count ?? 0,
+          })}
+        </p>
+
+        {/* Expandable Chronological Event Log */}
+        <div className="mt-3.5 border-t border-slate-200/80 pt-3 dark:border-[#263145]">
+          {integrity.events.length === 0 ? (
+            <p className="print-text-muted text-xs text-slate-400">
+              {t("timelineEmptyNote")}
+            </p>
+          ) : (
+            <>
+              <button
+                className="zp-timeline-toggle no-print inline-flex items-center gap-1.5 text-xs font-semibold text-[#426EFF] hover:underline dark:text-[#60A5FA]"
+                type="button"
+                aria-expanded={showTimeline}
+                onClick={() => setShowTimeline((prev) => !prev)}
+              >
+                {showTimeline ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {t(
+                    showTimeline ? "toggleTimelineHide" : "toggleTimelineShow",
+                    { count: integrity.events.length }
+                  )}
+                </span>
+              </button>
+              <div className={`zp-event-log mt-2.5 ${showTimeline ? "" : "is-collapsed"}`}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t("eventTime")}</th>
+                      <th>{t("eventPhase")}</th>
+                      <th>{t("eventSample")}</th>
+                      <th>{t("eventDescription")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {integrity.events.map((ev) => (
+                      <tr key={ev.event_id}>
+                        <td>
+                          {new Date(ev.server_ts_ms).toLocaleTimeString(locale, {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            second: "2-digit",
+                          })}
+                        </td>
+                        <td>
+                          {t(
+                            ev.phase === "reading"
+                              ? "phaseTagReading"
+                              : "phaseTagAnswering"
+                          )}
+                        </td>
+                        <td>{t("sampleTagShort", { num: ev.sample_slot + 1 })}</td>
+                        <td>{describeIntegrityEvent(ev, t)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
 
         {/* Candidate Camera Recording Card (Screen Player + Clean Print Summary) */}
         <div
