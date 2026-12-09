@@ -104,6 +104,12 @@ export default function RecruiterWorkbench({
 
   const [activeTab, setActiveTab] = useState<RecruiterTab>("audit");
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [sessionSearch, setSessionSearch] = useState("");
+  const visibleSessions = sessions.filter((item) =>
+    `${item.candidate_name} ${item.target_role} ${item.session_id}`
+      .toLocaleLowerCase()
+      .includes(sessionSearch.trim().toLocaleLowerCase())
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -223,6 +229,7 @@ export default function RecruiterWorkbench({
         portal="recruiter"
         health={health}
         healthError={healthError}
+        onSearch={setSessionSearch}
       />
 
       <div className="flex flex-1 flex-col lg:flex-row">
@@ -241,7 +248,9 @@ export default function RecruiterWorkbench({
 
           <div className="flex items-center justify-between border-y border-slate-200/80 bg-slate-50/80 px-4 py-2.5 text-[12.5px] font-medium text-slate-500 dark:border-[#263145] dark:bg-[#192130] dark:text-slate-400">
             <span>{t("sidebarListHeader")}</span>
-            <span className="tabular-nums">{t("sidebarCount", { count: sessions.length })}</span>
+            <span className="tabular-nums">
+              {t("sidebarCount", { count: visibleSessions.length })}
+            </span>
           </div>
 
           <div className="max-h-64 flex-1 overflow-y-auto lg:max-h-[calc(100vh-154px)]">
@@ -253,9 +262,13 @@ export default function RecruiterWorkbench({
               <div className="px-5 py-10 text-center text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400">
                 {t("sidebarEmptyHint")}
               </div>
+            ) : visibleSessions.length === 0 ? (
+              <div className="px-5 py-10 text-center text-[13.5px] leading-relaxed text-slate-500 dark:text-slate-400">
+                {t("noSearchResults")}
+              </div>
             ) : (
               <ul className="divide-y divide-slate-100 dark:divide-[#263145]/70">
-                {sessions.map((item) => {
+                {visibleSessions.map((item) => {
                   const isCurrent = item.session_id === activeSessionId;
                   const pill = STATUS_PILL_META[item.status] || STATUS_PILL_META.audited;
                   return (
@@ -468,6 +481,7 @@ export default function RecruiterWorkbench({
                 {/* 3 Step-Guided Tabs */}
                 <div
                   role="tablist"
+                  aria-label={t("sessionStepsLabel")}
                   className="flex flex-wrap gap-2 border-t border-slate-100 pt-1 dark:border-[#263145]"
                 >
                   {(

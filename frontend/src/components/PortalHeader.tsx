@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { Clock, Loader2, Moon, Send, Sun } from "lucide-react";
+import { Clock, Loader2, Moon, Search, Send, Sun, X } from "lucide-react";
 import ZhiZhenLogo from "@/components/ZhiZhenLogo";
 import { useLanguage } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -21,6 +21,7 @@ interface PortalHeaderProps {
   healthError?: boolean;
   candidateRoleTitle?: string;
   timerControls?: CandidateTimerControls | null;
+  onSearch?: (query: string) => void;
 }
 
 export default function PortalHeader({
@@ -29,9 +30,11 @@ export default function PortalHeader({
   healthError = false,
   candidateRoleTitle,
   timerControls = null,
+  onSearch,
 }: PortalHeaderProps) {
   const { language, setLanguage, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
+  const [searchQuery, setSearchQuery] = useState("");
 
   const timerUrgencyClass =
     timerControls && timerControls.remainingSeconds <= 30
@@ -70,6 +73,40 @@ export default function PortalHeader({
             </div>
           )}
         </div>
+
+        {/* Center Search Input (Recruiter Portal when onSearch is provided) */}
+        {portal === "recruiter" && onSearch && (
+          <div className="hidden max-w-sm flex-1 items-center md:flex">
+            <div className="relative w-full">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSearchQuery(val);
+                  onSearch(val);
+                }}
+                placeholder={t("searchPlaceholder")}
+                aria-label={t("searchPlaceholder")}
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/80 pl-9 pr-8 text-[13.5px] text-slate-900 placeholder:text-slate-400 focus:border-[#0050FD] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0050FD]/15 dark:border-[#263145] dark:bg-[#0B0F17] dark:text-slate-100"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    onSearch("");
+                  }}
+                  aria-label={t("clearSearch")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Right Controls */}
         <div className="flex shrink-0 items-center gap-3">
