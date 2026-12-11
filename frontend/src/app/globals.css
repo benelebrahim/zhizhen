@@ -328,3 +328,106 @@ html.dark ::-webkit-scrollbar-thumb { background: #2a333e; border-radius: 4px; }
   .zp-dimension-row { padding-block: 2mm; break-inside: avoid; }
 }
 
+/* Notes 1–3: focused candidate presentation and shared main-panel elevation.
+   Unslop craft guidance: Damir Sokolovsky, @heydamir, CC BY 4.0. */
+@media screen {
+  :root { --zp-panel-shadow: 0 16px 40px -16px rgb(31 41 55 / 16%), 0 3px 8px rgb(31 41 55 / 4%); }
+  html.dark { --zp-panel-shadow: 0 18px 44px -16px rgb(0 0 0 / 40%), 0 3px 8px rgb(0 0 0 / 12%); }
+  :is(.zp-session-list,.zp-session-heading,.zp-card,.zp-score-row,.zp-audit-summary,.zp-resume-source,.zp-claims,.zp-studio-toolbar,.zp-empty-sample,.zp-sample-card,.zp-published,.zp-candidate-dialog,.zp-welcome-card,.zp-choice-card),
+  .zp-final-report .print-card,
+  .zp-audit > section,
+  .zp-audit > div:first-child > div,
+  .zp-workbench .no-print:has(> [role="tablist"]),
+  .candidate-screen-content main > section,
+  .candidate-screen-content main > div > section,
+  .candidate-screen-content main > div:has(> h1) { box-shadow: var(--zp-panel-shadow); }
+
+  html body .zp-candidate main.zp-welcome-layout {
+    max-width: 1200px; padding: 32px 24px 40px; display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 40px; align-items: start;
+  }
+  .zp-welcome-introduction,.zp-welcome-preparation { min-width: 0; }
+  .zp-welcome-introduction { display: grid; gap: 20px; }
+  .zp-welcome-card { background: var(--zp-card); border: 1px solid var(--zp-border); border-radius: 12px; padding: 24px; }
+  .zp-welcome-greeting h1 { margin-bottom: 16px; }
+  .zp-welcome-greeting p { margin-top: 12px; font-size: 15px; line-height: 25px; }
+  .zp-welcome-static { min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .zp-welcome-name { margin-top: 28px; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .zp-welcome-role { margin-top: 8px; color: var(--zp-secondary); font-size: 15px; line-height: 24px; }
+  .zp-welcome-luck { margin-top: 24px; color: var(--zp-blue); font-size: 17px; line-height: 26px; font-weight: 600; }
+  .zp-welcome-rules-heading { margin: 8px 0 16px; }
+  .zp-welcome-rules { display: grid; gap: 16px; list-style: none; padding: 0; }
+  .zp-welcome-rules li { display: flex; align-items: flex-start; gap: 16px; padding: 20px; }
+  .zp-welcome-rule-number { width: 24px; flex-shrink: 0; color: var(--zp-blue); font-weight: 700; font-size: 17px; line-height: 24px; }
+  .zp-welcome-rules p { font-size: 14px; line-height: 23px; margin-top: 8px; color: var(--zp-secondary); }
+  .zp-welcome-camera { margin-top: 0; padding-block: 20px; border-top: 1px solid var(--zp-border); border-bottom: 1px solid var(--zp-border); }
+  .zp-welcome-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
+  .zp-welcome-footer > p { flex: 1; min-width: 160px; font-size: 13px; line-height: 21px; }
+  .zp-welcome-footer > button { min-height: 44px; height: auto; padding-block: 10px; }
+
+  .zp-choice-topbar { position: sticky; top: 0; z-index: 30; background: var(--zp-card); border-bottom: 1px solid var(--zp-border); }
+  .zp-choice-topbar-inner { max-width: 1200px; margin-inline: auto; padding: 20px 24px; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 24px; min-height: 88px; }
+  .zp-choice-topbar-inner > :last-child { justify-self: end; }
+  .zp-choice-timer { display: flex; align-items: center; gap: 12px; border: 1px solid; border-radius: 6px; padding: 8px 16px; white-space: nowrap; }
+  .zp-choice-timer > span { font-size: 13px; line-height: 20px; }
+  .zp-choice-timer strong { font-size: 28px; line-height: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  html body .zp-candidate main.zp-choice-main { position: relative; max-width: 1200px; margin: 0 auto; padding: 40px 24px 24px; flex: 1; }
+  .zp-choice-reading-notice { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; color: var(--zp-secondary); font-size: 13px; line-height: 21px; }
+  .zp-choice-card { position: relative; background: var(--zp-card); border: 1px solid var(--zp-border); border-radius: 12px; padding: 40px; }
+  .zp-choice-question { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 56px; align-items: start; }
+  .zp-choice-question + .zp-choice-question { margin-top: 36px; padding-top: 36px; border-top: 1px solid var(--zp-border); }
+  .zp-choice-context,.zp-choice-answers { min-width: 0; }
+  html body .zp-choice-context h1 { font-size: 18px; line-height: 28px; font-weight: 600; margin-bottom: 16px; }
+  .zp-choice-scenario { font-size: 16px; line-height: 27px; white-space: pre-wrap; }
+  html body .zp-choice-context h2 { font-size: 16px; line-height: 26px; font-weight: 700; margin-top: 24px; }
+  .zp-choice-question-number { white-space: nowrap; }
+  .zp-choice-question:not(:first-child) .zp-choice-context h2 { margin-top: 0; }
+  .zp-choice-instructions { padding-left: 20px; list-style: decimal; font-size: 14px; line-height: 24px; margin-top: 20px; }
+  .zp-choice-instructions li + li { margin-top: 8px; }
+  .zp-choice-evidence { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin-top: 24px; padding: 16px; border: 1px solid var(--zp-border); border-radius: 6px; }
+  .zp-choice-selection-label { font-size: 13px; line-height: 22px; margin-bottom: 20px; }
+  .zp-choice-options { display: grid; gap: 16px; }
+  .zp-choice-option { display: flex; align-items: center; gap: 20px; min-height: 76px; border: 1px solid var(--zp-border); border-radius: 7px; padding: 20px; background: var(--zp-card); cursor: pointer; font-size: 15px; line-height: 25px; }
+  .zp-choice-option:hover:not(.is-locked),.zp-choice-option.is-selected { border-color: #426eff; }
+  .zp-choice-option.is-selected { box-shadow: inset 0 0 0 1px #426eff; }
+  .zp-choice-option input { appearance: none; margin: 0; width: 24px; height: 24px; flex-shrink: 0; border: 2px solid var(--zp-border); border-radius: 50%; background: var(--zp-card); cursor: inherit; }
+  .zp-choice-option input:checked { border-color: #426eff; background: #426eff; box-shadow: inset 0 0 0 5px var(--zp-card); }
+  .zp-choice-option:has(input:focus-visible) { outline: 2px solid #426eff; outline-offset: 3px; }
+  .zp-choice-option.is-locked { cursor: not-allowed; color: var(--zp-secondary); }
+  .zp-choice-rationale { margin-top: 24px; }
+  .zp-choice-rationale > label { display: block; font-size: 13px; line-height: 21px; margin-bottom: 8px; }
+  .zp-choice-rationale > input { width: 100%; min-height: 40px; border: 1px solid var(--zp-border); border-radius: 6px; background: var(--zp-card); padding: 8px 12px; color: var(--zp-ink); }
+  .zp-choice-footer { padding: 8px 24px 28px; color: var(--zp-secondary); text-align: center; font-size: 12px; line-height: 20px; }
+  .zp-choice-help { position: fixed; right: 24px; bottom: 160px; z-index: 35; }
+  .zp-choice-help > summary { list-style: none; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; border: 1px solid var(--zp-border); border-radius: 50%; background: var(--zp-card); box-shadow: var(--zp-panel-shadow); cursor: pointer; }
+  .zp-choice-help > summary::-webkit-details-marker { display: none; }
+  .zp-choice-help > summary .lucide { width: 22px; height: 22px; color: var(--zp-ink); }
+  .zp-choice-help-panel { position: absolute; bottom: 60px; right: 0; width: min(600px,calc(100vw - 32px)); max-height: calc(100dvh - 250px); overflow-y: auto; background: var(--zp-card); border: 1px solid var(--zp-border); border-radius: 10px; padding: 20px; box-shadow: var(--zp-panel-shadow); }
+  .zp-choice-help-panel .zp-active-assessment-header { position: static; border: 0; }
+  .zp-choice-help-panel .zp-active-toolbar { display: flex; flex-wrap: wrap; padding-inline: 0; }
+  .zp-choice-help-panel .zp-active-toolbar > div:last-child { flex-wrap: wrap; }
+  html:lang(zh) :is(.zp-welcome-layout,.zp-choice-main) { letter-spacing: 0; }
+  @media (max-width: 900px) {
+    html body .zp-candidate main.zp-welcome-layout { gap: 24px; padding: 28px 20px; }
+    .zp-choice-card { padding: 28px; }
+    .zp-choice-question { gap: 28px; }
+  }
+  @media (max-width: 700px) {
+    html body .zp-candidate main.zp-welcome-layout { grid-template-columns: minmax(0,1fr); padding: 24px 16px; }
+    .zp-welcome-card { padding: 24px; }
+    .zp-welcome-static { min-height: 200px; }
+    .zp-welcome-footer { align-items: stretch; }
+    .zp-welcome-footer > button { width: 100%; }
+    .zp-choice-topbar-inner { padding: 12px 16px; grid-template-columns: minmax(0,1fr) auto; gap: 12px; }
+    .zp-choice-timer { grid-row: 2; grid-column: 1 / -1; justify-self: center; padding: 4px 12px; }
+    .zp-choice-timer strong { font-size: 26px; }
+    .zp-choice-topbar-inner > :last-child { grid-row: 1; grid-column: 2; }
+    html body .zp-candidate main.zp-choice-main { padding: 24px 16px; }
+    .zp-choice-card { padding: 24px 20px; }
+    .zp-choice-question { grid-template-columns: minmax(0,1fr); gap: 24px; }
+    .zp-choice-option { gap: 16px; padding: 16px; }
+    .zp-choice-help { right: 16px; }
+    .zp-choice-footer { padding-bottom: 32px; }
+  }
+}
+

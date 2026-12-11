@@ -24,6 +24,7 @@ import {
   FileArchive,
   FileCode,
   FileText,
+  HelpCircle,
   Image as ImageIcon,
   Layers,
   Loader2,
@@ -43,6 +44,7 @@ import {
   X,
 } from "lucide-react";
 import CandidateCameraOverlay from "@/components/CandidateCameraOverlay";
+import CandidateChoicePanel from "@/components/candidate/CandidateChoicePanel";
 import PortalHeader from "@/components/PortalHeader";
 import ZhiZhenLogo from "@/components/ZhiZhenLogo";
 import { useProctoringMonitor } from "@/hooks/useProctoringMonitor";
@@ -1363,94 +1365,30 @@ export default function CandidateAssessmentRoom({
   // Pre-Start Lobby (status === "published" — ZERO task content exposed)
   // ==========================================================================
   if (session.status === "published") {
-    const lobbyTotalSamples = Math.max(
-      1,
-      Math.min(3, session.total_samples || 3)
-    );
+    const lobbyTotalSamples = Math.max(1, Math.min(3, session.total_samples || 3));
     const lobbySwitches = Math.max(0, lobbyTotalSamples - 1);
-    const rulesList = [
-      {
-        title:
-          lobbyTotalSamples === 1
-            ? t("lobbyRule1SingleTitle")
-            : t("lobbyRule1Title", {
-                total: lobbyTotalSamples,
-                switches: lobbySwitches,
-              }),
-        desc:
-          lobbyTotalSamples === 1
-            ? t("lobbyRule1SingleDesc")
-            : t("lobbyRule1Desc", {
-                total: lobbyTotalSamples,
-                switches: lobbySwitches,
-              }),
-      },
-      { title: t("lobbyRule2Title"), desc: t("lobbyRule2Desc") },
-      { title: t("lobbyRule3Title"), desc: t("lobbyRule3Desc") },
-      { title: t("lobbyRule4Title"), desc: t("lobbyRule4Desc") },
-      { title: t("lobbyRule5Title"), desc: t("lobbyRule5Desc") },
-    ];
-
     return (
-      <div className="candidate-assessment-shell">
+      <div className="zp-candidate candidate-assessment-shell">
         <PrintBlockedAssessmentNotice />
-        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F6F8FB] dark:bg-[#0B0F17]">
+        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0F141A]">
           <PortalHeader portal="candidate" />
-
-          <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center px-5 py-10">
-            <section className="rounded-xl border border-slate-200/90 bg-white p-7 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-9 dark:border-[#263145] dark:bg-[#131924]">
-              <div className="border-b border-slate-100 pb-6 dark:border-[#263145]">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-[13.5px] font-medium text-[#426EFF] dark:text-[#60A5FA]">
-                      {t("roleHeaderPrefix")}
-                      <bdi>{session.target_role}</bdi>
-                    </p>
-                    <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
-                      {t("lobbyTitle")}
-                    </h1>
-                  </div>
-                  <ZhiZhenLogo variant="mark" size="lg" className="hidden sm:block" />
-                </div>
-
-                <p className="mt-3 text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
-                  {t("lobbyGreeting", { name: session.candidate_name })}
-                </p>
-              </div>
-
-              {actionError && (
-                <div
-                  role="alert"
-                  className="mt-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
-                >
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>{localizeError(actionError, t)}</span>
-                </div>
-              )}
-
-              {/* Clean, Scannable Numbered Guidelines List */}
-              <ol className="mt-6 space-y-4">
-                {rulesList.map((rule, idx) => (
-                  <li key={idx} className="flex items-start gap-3.5">
-                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
-                      {idx + 1}
-                    </span>
-                    <div>
-                      <h2 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100">
-                        {rule.title}
-                      </h2>
-                      <p className="mt-0.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                        {rule.desc}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-
+          <main className="zp-welcome-layout">
+            <div className="zp-welcome-introduction">
+              <section className="zp-welcome-card zp-welcome-greeting">
+                <h1>{t("welcomePersonalGreeting", { name: session.candidate_name })}</h1>
+                <p>{t("welcomeApplicationThanks", { role: session.target_role })}</p>
+                <p>{t("welcomeShowSkills")}</p>
+              </section>
+              <section className="zp-welcome-card zp-welcome-static">
+                <ZhiZhenLogo variant="horizontal" size="lg" />
+                <p className="zp-welcome-name"><bdi>{session.candidate_name}</bdi></p>
+                <p className="zp-welcome-role"><bdi>{session.target_role}</bdi></p>
+                <p className="zp-welcome-luck">{t("welcomeGoodLuck")}</p>
+              </section>
               {/* Required Pre-Start Camera Readiness Check Card */}
               <div
                 data-testid="lobby-camera-check"
-                className="mt-7 rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 dark:border-[#263145] dark:bg-[#0B0F17]"
+                className="zp-welcome-camera"
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 flex-1">
@@ -1491,7 +1429,7 @@ export default function CandidateAssessmentRoom({
                           onClick={() => void handleEnableCamera()}
                           disabled={cameraStatus === "checking"}
                           data-testid="enable-camera-btn"
-                          className="inline-flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 shadow-sm transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-[#263145] dark:bg-[#131924] dark:text-slate-100 dark:hover:bg-[#192130]"
+                          className="zp-secondary"
                         >
                           {cameraStatus === "checking" ? (
                             <Loader2 className="h-4 w-4 animate-spin" />
@@ -1524,15 +1462,51 @@ export default function CandidateAssessmentRoom({
                         className="h-full w-full object-cover"
                       />
                       <span className="pointer-events-none absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded bg-black/70 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                         <span>{t("cameraReadyBadge")}</span>
                       </span>
                     </div>
                   )}
                 </div>
               </div>
+            </div>
+            <div className="zp-welcome-preparation">
+              <h2 className="zp-welcome-rules-heading">{t("welcomeBeforeStart")}</h2>
+              <ol className="zp-welcome-rules">
+                <li className="zp-welcome-card">
+                  <span className="zp-welcome-rule-number" aria-hidden="true">1</span>
+                  <div>
+                    <h3>{t("welcomeTimedTitle", { total: lobbyTotalSamples })}</h3>
+                    <p>{t("welcomeTimedDesc")}</p>
+                    {lobbyTotalSamples > 1 && <p>{t("lobbyRule1Desc", { total: lobbyTotalSamples, switches: lobbySwitches })}</p>}
+                    <p>{t("lobbyRule3Desc")}</p>
+                  </div>
+                </li>
+                <li className="zp-welcome-card">
+                  <span className="zp-welcome-rule-number" aria-hidden="true">2</span>
+                  <div>
+                    <h3>{t("welcomeCameraTitle")}</h3>
+                    <p>{t("lobbyRule5Desc")}</p>
+                    <p>{t("welcomeFairness")}</p>
+                    <p>{t("lobbyRule4Desc")}</p>
+                  </div>
+                </li>
+                <li className="zp-welcome-card">
+                  <span className="zp-welcome-rule-number" aria-hidden="true">3</span>
+                  <div><h3>{t("welcomeOneGoTitle")}</h3><p>{t("welcomeOneGoDesc")}</p></div>
+                </li>
+              </ol>
 
-              <div className="mt-7 flex flex-col items-stretch justify-between gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center dark:border-[#263145]">
+              {actionError && (
+                <div
+                  role="alert"
+                  className="mt-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{localizeError(actionError, t)}</span>
+                </div>
+              )}
+              <div className="zp-welcome-footer">
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   {cameraStatus === "ready"
                     ? t("cameraReadyBadge")
@@ -1559,7 +1533,7 @@ export default function CandidateAssessmentRoom({
                   </span>
                 </button>
               </div>
-            </section>
+            </div>
           </main>
         </div>
       </div>
@@ -1624,12 +1598,8 @@ export default function CandidateAssessmentRoom({
       }
     : undefined;
 
-  return (
-    <div className="zp-candidate candidate-assessment-shell">
-      <PrintBlockedAssessmentNotice />
-      <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0F141A]">
-        {/* 64px Sticky Active Assessment Header with Prominent Center Timer */}
-      <PortalHeader portal="candidate"/>
+  // The choice page keeps the same actions in its help panel; no timer or proctoring behavior changes.
+  const assessmentControls = (
       <header className="zp-active-assessment-header sticky top-0 z-30 w-full border-b border-[#E5E7EB] bg-white dark:border-[#2A333E] dark:bg-[#1A2027]">
         <div className="zp-active-toolbar flex w-full items-center justify-between gap-2 px-3 sm:px-5">
           {/* Left: Brand Emblem + Role + Sample Indicator + Format Badge */}
@@ -1918,6 +1888,33 @@ export default function CandidateAssessmentRoom({
           />
         </div>
       </header>
+  );
+
+  return (
+    <div className={`zp-candidate candidate-assessment-shell ${taskFormat === "multi_select" ? "zp-choice-assessment" : ""}`}>
+      <PrintBlockedAssessmentNotice />
+      <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0F141A]">
+        {/* 64px Sticky Active Assessment Header with Prominent Center Timer */}
+      {taskFormat !== "multi_select" && <PortalHeader portal="candidate" />}
+      {taskFormat === "multi_select" ? (
+        <header className="zp-choice-topbar">
+          <div className="zp-choice-topbar-inner">
+            <ZhiZhenLogo variant="horizontal" size="md" />
+            <div className={`zp-choice-timer ${timerBoxClass}`} role="timer" aria-live="off">
+              <span>{t(isReading ? "phaseBadgeReading" : "phaseBadgeAnswering")}</span>
+              <strong>{formatCountdown(remainingSeconds)}</strong>
+            </div>
+            <button type="button" className="zp-primary zp-choice-next"
+              disabled={isStartingAnswer || isSubmitting || isSwitchingSample}
+              title={t(isReading ? "start5MinBtn" : "submitAssessmentBtn")}
+              onClick={() => void (isReading ? handleStartAnsweringPhase(false) : executeFinalSubmit(false))}>
+              {isStartingAnswer || isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              <span>{t(isSubmitting ? "submittingAssessmentBtn" : isStartingAnswer ? "starting5MinBtn" : "choiceNext")}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+      ) : assessmentControls}
 
       {/* Non-Dismissible Fullscreen Enforcement Prompt Bar */}
       {!proctoring.isFullscreen && !isSubmitting && (
@@ -2095,7 +2092,37 @@ export default function CandidateAssessmentRoom({
       {/* ==================================================================== */}
       {/* Format 3: Targeted Code Edit (Split Workspace)                       */}
       {/* ==================================================================== */}
-      {taskFormat === "code_edit" ? (
+      {taskFormat === "multi_select" ? (
+        <>
+          <main className="zp-choice-main" style={shieldedWorkspaceStyle} aria-hidden={isShielded}>
+            <TaskPromptWatermark candidateName={activeSession.candidate_name} sessionId={activeSession.session_id} />
+            {isReading && <p className="zp-choice-reading-notice"><Eye aria-hidden="true" />{t("readingModeBannerTitle")}</p>}
+            <CandidateChoicePanel
+              content={promptContent}
+              selections={multiSelections}
+              rationales={multiRationales}
+              isReading={isReading}
+              isSubmitting={isSubmitting}
+              t={t}
+              onToggleOption={handleToggleOption}
+              onRationaleChange={(questionId, value) => {
+                proctoring.trackInputChange("rat_" + questionId, value);
+                setMultiRationales((prev) => ({ ...prev, [questionId]: value }));
+              }}
+              onProtectedContextMenu={proctoring.handleProtectedContextMenu}
+              attachments={<CandidateAttachmentsPanel sessionId={activeSession.session_id} attachments={activeSession.work_sample.attachments} t={t} compact />}
+            />
+          </main>
+          <footer className="zp-choice-footer">{t("choicePoweredBy")}</footer>
+          <details className="zp-choice-help">
+            <summary aria-label={t("choiceHelp")} title={t("choiceHelp")}><HelpCircle aria-hidden="true" /><span className="sr-only">{t("choiceHelp")}</span></summary>
+            <div className="zp-choice-help-panel">
+              <h2>{t("choiceHelp")}</h2>
+              {assessmentControls}
+            </div>
+          </details>
+        </>
+      ) : taskFormat === "code_edit" ? (
         <main
           style={shieldedWorkspaceStyle}
           aria-hidden={isShielded}
@@ -2414,113 +2441,6 @@ export default function CandidateAssessmentRoom({
                   className="mt-3 w-full rounded-[6px] border border-[#E5E7EB] bg-white p-3.5 text-sm leading-relaxed text-[#1F2937] placeholder:text-[#9CA3AF] focus:border-[#426EFF] focus:outline-none disabled:cursor-not-allowed disabled:bg-[#F8F9FB] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6] dark:disabled:bg-[#121720]"
                 />
               </section>
-            </div>
-          )}
-
-          {/* Format 1: Multi-Select Question Cards */}
-          {taskFormat === "multi_select" && (
-            <div className="space-y-4">
-              {questions.map((q, qIdx) => {
-                const mode =
-                  q.selection_mode === "multiple" ? "multiple" : "single";
-                const picked = multiSelections[q.id] || [];
-                return (
-                  <section
-                    key={q.id}
-                    onContextMenu={proctoring.handleProtectedContextMenu}
-                    className="rounded-lg border border-[#E5E7EB] bg-white p-5 dark:border-[#2A333E] dark:bg-[#1A2027]"
-                  >
-                    <div className="select-none flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex items-start gap-2.5">
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[#426EFF] font-mono text-xs font-semibold text-white">
-                          {qIdx + 1}
-                        </span>
-                        <h2
-                          dir="auto"
-                          className="text-sm font-semibold leading-relaxed text-[#1F2937] dark:text-[#F3F4F6]"
-                        >
-                          {q.prompt}
-                        </h2>
-                      </div>
-                      <span className="shrink-0 rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2 py-0.5 text-xs font-medium text-[#6B7280] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]">
-                        {t(
-                          mode === "multiple"
-                            ? "modeMultipleChoice"
-                            : "modeSingleChoice"
-                        )}
-                      </span>
-                    </div>
-
-                    <div className="mt-3.5 grid grid-cols-1 gap-2.5">
-                      {(q.options || []).map((opt) => {
-                        const isChecked = picked.includes(opt.id);
-                        return (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            disabled={isReading || isSubmitting}
-                            onClick={() =>
-                              handleToggleOption(q.id, opt.id, mode)
-                            }
-                            className={`select-none flex w-full items-center gap-3 rounded-[7px] border px-3.5 py-3 text-left text-sm transition-colors ${
-                              isChecked
-                                ? "border-[#426EFF] bg-[#EFF3FF] text-[#1F2937] dark:border-[#426EFF] dark:bg-[#1A2027] dark:text-[#F3F4F6]"
-                                : isReading
-                                ? "cursor-not-allowed border-[#E5E7EB] bg-[#F8F9FB] text-[#6B7280] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#9AA5B1]"
-                                : "border-[#E5E7EB] bg-white text-[#1F2937] hover:border-[#CCD8FF] hover:bg-[#F8FAFF] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6]"
-                            }`}
-                          >
-                            <span
-                              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded font-mono text-xs font-bold ${
-                                isChecked
-                                  ? "bg-[#426EFF] text-white"
-                                  : "border border-[#D1D5DB] bg-[#F8F9FB] text-[#6B7280] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
-                              }`}
-                            >
-                              {isChecked ? (
-                                <Check className="h-3.5 w-3.5" />
-                              ) : (
-                                opt.id
-                              )}
-                            </span>
-                            <span dir="auto" className="leading-snug">
-                              {opt.label}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-
-                    {q.include_rationale && (
-                      <div className="mt-3.5 border-t border-[#E5E7EB] pt-3 dark:border-[#2A333E]">
-                        <label className="select-none mb-1 block text-xs font-medium text-[#6B7280] dark:text-[#9AA5B1]">
-                          {t("optionalRationaleLabel")}
-                        </label>
-                        <input
-                          type="text"
-                          value={multiRationales[q.id] || ""}
-                          readOnly={isReading}
-                          disabled={isReading || isSubmitting}
-                          placeholder={t(
-                            isReading
-                              ? "qaLockedPlaceholder"
-                              : "optionalRationalePlaceholder"
-                          )}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            proctoring.trackInputChange(`rat_${q.id}`, val);
-                            setMultiRationales((prev) => ({
-                              ...prev,
-                              [q.id]: val,
-                            }));
-                          }}
-                          className="h-10 w-full rounded-[6px] border border-[#E5E7EB] bg-white px-3 text-xs text-[#1F2937] placeholder:text-[#9CA3AF] focus:border-[#426EFF] focus:outline-none disabled:bg-[#F8F9FB] dark:border-[#2A333E] dark:bg-[#0F141A] dark:text-[#F3F4F6] dark:disabled:bg-[#121720]"
-                        />
-                      </div>
-                    )}
-                  </section>
-                );
-              })}
             </div>
           )}
 

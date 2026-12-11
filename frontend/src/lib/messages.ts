@@ -412,6 +412,25 @@ export const messages = {
   candidateLoading: ["正在加载岗位实战微测评…", "Loading practical role assessment…"],
   candidateNotAvailableTitle: ["暂时无法访问该测评页面", "Assessment Currently Unavailable"],
 
+  // Candidate welcome and choice layout (UI copy only).
+  // unslop-anything-ignore welcome-back -- personal greeting explicitly requested for the welcome screen.
+  welcomePersonalGreeting: ["您好，{name}", "Hello, {name}"],
+  welcomeApplicationThanks: ["感谢您申请“{role}”岗位，欢迎参加本次测评。", "Thank you for applying for {role}, and welcome to your assessment."],
+  welcomeShowSkills: ["通过这次测评，展示您的实际能力与岗位经验。", "This is your chance to show your practical skills and experience."],
+  welcomeGoodLuck: ["祝您好运！", "Good luck!"],
+  welcomeBeforeStart: ["开始前，请先了解以下事项：", "A few things before you start:"],
+  welcomeTimedTitle: ["本次测评共 {total} 道实战题，分阶段计时", "{total} practical work sample(s), with timed phases"],
+  welcomeTimedDesc: ["每题先有 2 分钟只读审题时间，随后进入 5 分钟作答；计时结束后将自动推进或提交。", "Each sample starts with 2 minutes of read-only review, followed by 5 minutes to answer. The assessment advances or submits when time expires."],
+  welcomeCameraTitle: ["摄像头与全屏模式", "Camera and fullscreen required"],
+  welcomeFairness: ["这些监测措施用于保障每位候选人公平参与测评。", "These monitoring measures help ensure fairness for everyone."],
+  welcomeOneGoTitle: ["请一次完成测评", "Complete the assessment in one go"],
+  welcomeOneGoDesc: ["请预留不受打扰的时间，并在准备就绪后开始。", "Set aside uninterrupted time and begin when you are ready."],
+  choiceNext: ["下一步", "Next"],
+  choiceSelectOne: ["请选择一项", "SELECT ONLY ONE"],
+  choiceSelectMultiple: ["请选择所有适用项", "SELECT ALL THAT APPLY"],
+  choicePoweredBy: ["由职真 ZhiZhen 提供支持", "Powered by ZhiZhen"],
+  choiceHelp: ["测评帮助与设置", "Assessment help and settings"],
+
   // Pre-Start Lobby (status === "published")
   lobbyBadge: ["智联招聘在线岗位实战微测评", "Zhaopin Online Practical Role Assessment"],
   lobbyTitle: ["欢迎参加岗位实战微测评", "Welcome to Your Practical Role Assessment"],
