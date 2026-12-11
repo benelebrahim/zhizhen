@@ -571,7 +571,6 @@ export default function CandidateAssessmentRoom({
   const [isBeginning, setIsBeginning] = useState(false);
   const [isStartingAnswer, setIsStartingAnswer] = useState(false);
   const [showSwitchConfirm, setShowSwitchConfirm] = useState(false);
-  const [showGuideVideo, setShowGuideVideo] = useState(false);
   const [isSwitchingSample, setIsSwitchingSample] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [autoSubmitted, setAutoSubmitted] = useState(false);
@@ -1388,30 +1387,6 @@ export default function CandidateAssessmentRoom({
                 <p className="zp-welcome-name"><bdi>{session.candidate_name}</bdi></p>
                 <p className="zp-welcome-role"><bdi>{session.target_role}</bdi></p>
                 <p className="zp-welcome-luck">{t("welcomeGoodLuck")}</p>
-
-                {/* 35s Silent Walkthrough Guide Trigger */}
-                <div className="mt-6 w-full rounded-xl border border-[#CCD8FF] bg-[#F5F8FF] p-4 dark:border-[#2A333E] dark:bg-[#0F141A]">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
-                        <Video className="h-4 w-4 shrink-0 text-[#426EFF]" />
-                        <span>{t("welcomeGuideTitle")}</span>
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
-                        {t("welcomeGuideDesc")}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowGuideVideo(true)}
-                      data-testid="watch-guide-video-btn"
-                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#426EFF] px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#3158D9]"
-                    >
-                      <Play className="h-3.5 w-3.5" />
-                      <span>{t("welcomeGuideWatchBtn")}</span>
-                    </button>
-                  </div>
-                </div>
               </section>
             </div>
             <div className="zp-welcome-preparation">
@@ -1564,53 +1539,6 @@ export default function CandidateAssessmentRoom({
               </div>
             </div>
           </main>
-
-          {/* Silent Bilingual Assessment Walkthrough Video Modal */}
-          {showGuideVideo && (
-            <div
-              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-              role="dialog"
-              aria-modal="true"
-              aria-label={t("welcomeGuideModalTitle")}
-              onClick={() => setShowGuideVideo(false)}
-            >
-              <div
-                className="w-full max-w-4xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-[#263145] dark:bg-[#131924]"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-[#263145]">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    <Video className="h-4 w-4 text-[#426EFF]" />
-                    <span>{t("welcomeGuideModalTitle")}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowGuideVideo(false)}
-                    className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 px-3 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-[#263145] dark:text-slate-300 dark:hover:bg-[#1A2027]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    <span>{t("welcomeGuideCloseBtn")}</span>
-                  </button>
-                </div>
-                <div className="bg-slate-950">
-                  <video
-                    key={language}
-                    controls
-                    autoPlay
-                    muted
-                    playsInline
-                    preload="metadata"
-                    src={
-                      language === "zh"
-                        ? "/videos/assessment-guide-zh.mp4"
-                        : "/videos/assessment-guide-en.mp4"
-                    }
-                    className="aspect-video w-full bg-black object-contain"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     );

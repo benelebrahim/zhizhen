@@ -26,6 +26,3 @@ backend/data/sessions.json
 
 # os
 .DS_Store
-
-# hyperframes cache
-.hyperframes/
