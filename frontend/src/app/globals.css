@@ -111,12 +111,13 @@ html.dark {
   .zp-audit-summary { background: var(--zp-card); padding: 20px; border-radius: 8px; }
   .zp-audit-summary p { font-size: 14px; line-height: 22px; margin-top: 8px; }
   .zp-align-end { display: flex; justify-content: flex-end; margin-top: 16px; }
-  .zp-evidence-grid { display: grid; grid-template-columns: minmax(0,5fr) minmax(0,7fr); gap: 16px; align-items: start; }
+  .zp-evidence-grid { display: grid; grid-template-columns: minmax(0,5fr) minmax(0,7fr); gap: 16px; align-items: stretch; }
+  .zp-resume-source, .zp-claims { display: flex; flex-direction: column; height: 760px; }
   .zp-card-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px 16px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--zp-border); }
   .zp-meta { font-size: 13px; line-height: 20px; color: var(--zp-secondary); }
-  .zp-resume-source > .zp-card-heading, .zp-claims > .zp-card-heading { padding: 16px; margin: 0; }
-  .zp-resume-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 20px; font-size: 15px; line-height: 26px; max-height: 800px; overflow-y: auto; }
-  .zp-claims-list { max-height: 800px; overflow-y: auto; }
+  .zp-resume-source > .zp-card-heading, .zp-claims > .zp-card-heading { padding: 16px; margin: 0; flex-shrink: 0; }
+  .zp-resume-text { white-space: pre-wrap; overflow-wrap: anywhere; padding: 20px; font-size: 15px; line-height: 26px; flex: 1; min-height: 0; overflow-y: auto; }
+  .zp-claims-list { flex: 1; min-height: 0; overflow-y: auto; }
   .zp-filter-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; max-width: 100%; }
   .zp-filter-pills button { height: 32px; white-space: nowrap; flex-shrink: 0; border: 1px solid var(--zp-border); border-radius: 6px; padding: 4px 10px; font-size: 12px; color: var(--zp-secondary); }
   .zp-filter-pills button[aria-pressed="true"] { background: var(--zp-blue-soft); color: #426eff; border-color: #426eff; }
@@ -160,10 +161,8 @@ html.dark {
   .zp-candidate-receipt { max-width: 800px; }
   .zp-receipt-check { display: inline-flex; width: 18px; height: 18px; }
   .zp-receipt-check .lucide { width: 18px; height: 18px; }
-  .zp-active-toolbar { flex-wrap: wrap; max-width: 1200px; margin-inline: auto; min-height: 76px; padding-block: 12px; }
-  html body .zp-active-toolbar > div:first-child { min-width: 0; flex-basis: 100%; flex-wrap: wrap; }
-  .zp-active-toolbar > .zp-phase-timer { margin-inline: auto; }
-  html body .zp-active-toolbar > div:first-child > span:first-of-type { display: block; max-width: none; font-size: 13px; }
+  .zp-active-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; max-width: 1200px; margin-inline: auto; min-height: 68px; padding-block: 10px; }
+  .zp-active-toolbar > .zp-phase-timer { justify-self: center; }
   .zp-phase-timer { background: #eff3ff; color: #426eff; border-color: #ccd8ff; white-space: nowrap; }
   html.dark .zp-phase-timer { background: #1a2027; border-color: #2a333e; color: #426eff; }
   html body .zp-phase-timer > span:last-child { font-size: 32px; line-height: 36px; }
@@ -213,6 +212,8 @@ html.dark {
   @media (max-width: 1232px) { .zp-nav-inner,.zp-search-region,.zp-workbench { margin-inline: 16px; width: auto; } }
   @media (max-width: 900px) {
     .zp-evidence-grid { grid-template-columns: minmax(0,1fr); }
+    .zp-resume-source, .zp-claims { height: auto; }
+    .zp-resume-text, .zp-claims-list { max-height: 600px; }
     .zp-studio-toolbar { flex-direction: column; }
     .zp-active-toolbar { flex-wrap: wrap; }
     .zp-active-toolbar > div:last-child { flex-wrap: wrap; }
@@ -318,6 +319,7 @@ html.dark ::-webkit-scrollbar-thumb { background: #2a333e; border-radius: 4px; }
   .zp-event-log.is-collapsed { display: block !important; }
   .zp-event-log { overflow: visible !important; max-height: none !important; }
   .zp-claims-list, .zp-resume-text, .zp-sample-body { max-height: none !important; overflow: visible !important; }
+  .zp-resume-source, .zp-claims { height: auto !important; }
   .zp-final-report .print-card { break-inside: avoid; margin-bottom: 4mm; padding: 5mm; }
   .zp-final-report :is(table,th,td) { color: #1f2937 !important; background: #fff !important; }
   .zp-final-report table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10px; line-height: 1.5; }
@@ -344,24 +346,24 @@ html.dark ::-webkit-scrollbar-thumb { background: #2a333e; border-radius: 4px; }
 
   html body .zp-candidate main.zp-welcome-layout {
     max-width: 1200px; padding: 32px 24px 40px; display: grid;
-    grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 40px; align-items: start;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 32px; align-items: stretch;
   }
-  .zp-welcome-introduction,.zp-welcome-preparation { min-width: 0; }
-  .zp-welcome-introduction { display: grid; gap: 20px; }
+  .zp-welcome-introduction,.zp-welcome-preparation { min-width: 0; display: flex; flex-direction: column; }
+  .zp-welcome-introduction { gap: 20px; }
   .zp-welcome-card { background: var(--zp-card); border: 1px solid var(--zp-border); border-radius: 12px; padding: 24px; }
   .zp-welcome-greeting h1 { margin-bottom: 16px; }
   .zp-welcome-greeting p { margin-top: 12px; font-size: 15px; line-height: 25px; }
-  .zp-welcome-static { min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .zp-welcome-static { flex: 1; min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
   .zp-welcome-name { margin-top: 28px; font-size: 20px; line-height: 28px; font-weight: 600; }
   .zp-welcome-role { margin-top: 8px; color: var(--zp-secondary); font-size: 15px; line-height: 24px; }
   .zp-welcome-luck { margin-top: 24px; color: var(--zp-blue); font-size: 17px; line-height: 26px; font-weight: 600; }
-  .zp-welcome-rules-heading { margin: 8px 0 16px; }
-  .zp-welcome-rules { display: grid; gap: 16px; list-style: none; padding: 0; }
-  .zp-welcome-rules li { display: flex; align-items: flex-start; gap: 16px; padding: 20px; }
+  .zp-welcome-rules-heading { margin: 0 0 12px; }
+  .zp-welcome-rules { display: grid; gap: 14px; list-style: none; padding: 2px 6px 6px 2px; max-height: 300px; overflow-y: auto; }
+  .zp-welcome-rules li { display: flex; align-items: flex-start; gap: 16px; padding: 18px 20px; }
   .zp-welcome-rule-number { width: 24px; flex-shrink: 0; color: var(--zp-blue); font-weight: 700; font-size: 17px; line-height: 24px; }
   .zp-welcome-rules p { font-size: 14px; line-height: 23px; margin-top: 8px; color: var(--zp-secondary); }
-  .zp-welcome-camera { margin-top: 0; padding-block: 20px; border-top: 1px solid var(--zp-border); border-bottom: 1px solid var(--zp-border); }
-  .zp-welcome-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 16px; margin-top: 24px; }
+  .zp-welcome-camera { margin-top: 16px; padding: 20px; }
+  .zp-welcome-footer { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 16px; margin-top: auto; padding-top: 20px; }
   .zp-welcome-footer > p { flex: 1; min-width: 160px; font-size: 13px; line-height: 21px; }
   .zp-welcome-footer > button { min-height: 44px; height: auto; padding-block: 10px; }
 

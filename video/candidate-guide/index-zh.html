@@ -1,0 +1,581 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #f4f6f9;
+        --surface: #ffffff;
+        --ink: #1f2937;
+        --muted: #6b7280;
+        --blue: #426eff;
+        --blue-soft: #eff3ff;
+        --border: #e5e7eb;
+        --emerald: #10b981;
+        --red: #ef4444;
+        --font-sans: "Noto Sans JP", "Inter", sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+        font-family: var(--font-sans);
+        color: var(--ink);
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: linear-gradient(180deg, #f8faff 0%, #eef2f8 100%);
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      .scene-inner {
+        width: 100%;
+        height: 100%;
+        padding: 58px 96px 54px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .intro-inner {
+        width: 100%;
+        height: 100%;
+        padding: 80px 120px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+      .brand-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 16px;
+        background: var(--surface);
+        border: 1px solid #d5e0ff;
+        border-radius: 999px;
+        padding: 12px 28px;
+        box-shadow: 0 10px 30px -12px rgba(66, 110, 255, 0.22);
+      }
+      .brand-pill img {
+        width: 38px;
+        height: 38px;
+        object-fit: contain;
+      }
+      .brand-pill .zh {
+        font-size: 26px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .brand-pill .en {
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      .intro-title {
+        margin-top: 36px;
+        font-size: 64px;
+        font-weight: 800;
+        color: var(--ink);
+        line-height: 1.18;
+      }
+      .intro-sub {
+        margin-top: 18px;
+        font-size: 26px;
+        color: var(--muted);
+        max-width: 980px;
+        line-height: 1.5;
+      }
+      .intro-steps {
+        margin-top: 52px;
+        display: flex;
+        gap: 20px;
+      }
+      .intro-step-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px 26px;
+        min-width: 240px;
+        box-shadow: 0 12px 28px -14px rgba(15, 23, 42, 0.14);
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .step-num-dot {
+        width: 38px;
+        height: 38px;
+        border-radius: 999px;
+        background: var(--blue);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .intro-step-card span {
+        font-size: 21px;
+        font-weight: 600;
+        color: var(--ink);
+        text-align: left;
+      }
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .step-title-group {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .step-badge {
+        background: var(--blue);
+        color: #fff;
+        font-size: 18px;
+        font-weight: 700;
+        padding: 8px 18px;
+        border-radius: 999px;
+      }
+      .step-heading {
+        font-size: 36px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .top-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .top-brand img {
+        width: 28px;
+        height: 28px;
+      }
+      .stage-wrap {
+        position: relative;
+        width: 1480px;
+        height: 750px;
+        margin: 18px auto 0;
+        border-radius: 18px;
+        background: var(--surface);
+        border: 2px solid #d7e0ee;
+        box-shadow: 0 28px 60px -22px rgba(15, 23, 42, 0.24);
+        overflow: hidden;
+      }
+      .stage-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #f4f6f9;
+        display: block;
+      }
+      .ring {
+        position: absolute;
+        border: 4px solid var(--blue);
+        border-radius: 12px;
+        background: rgba(66, 110, 255, 0.12);
+        box-shadow: 0 0 0 6px rgba(66, 110, 255, 0.18);
+      }
+      .ring.ring-red {
+        border-color: var(--red);
+        background: rgba(239, 68, 68, 0.12);
+        box-shadow: 0 0 0 6px rgba(239, 68, 68, 0.18);
+      }
+      .ring.ring-emerald {
+        border-color: var(--emerald);
+        background: rgba(16, 185, 129, 0.12);
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.18);
+      }
+      .callout-tag {
+        position: absolute;
+        background: #111827;
+        color: #ffffff;
+        font-size: 20px;
+        font-weight: 600;
+        padding: 10px 18px;
+        border-radius: 10px;
+        box-shadow: 0 12px 24px -8px rgba(0, 0, 0, 0.35);
+        white-space: nowrap;
+      }
+      .callout-tag.tag-blue {
+        background: var(--blue);
+      }
+      .callout-tag.tag-red {
+        background: #dc2626;
+      }
+      .callout-tag.tag-emerald {
+        background: #059669;
+      }
+      .cursor {
+        position: absolute;
+        width: 38px;
+        height: 38px;
+        pointer-events: none;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+      }
+      .caption-bar {
+        margin-top: 18px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-left: 6px solid var(--blue);
+        border-radius: 14px;
+        padding: 18px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        box-shadow: 0 10px 24px -14px rgba(15, 23, 42, 0.15);
+      }
+      .caption-text {
+        font-size: 23px;
+        font-weight: 500;
+        color: var(--ink);
+        line-height: 1.45;
+      }
+      .progress-dots {
+        display: flex;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+      .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 999px;
+        background: #d1d5db;
+      }
+      .dot.active {
+        width: 34px;
+        background: var(--blue);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="36"
+      data-width="1920"
+      data-height="1080"
+    >
+      <!-- SCENE 0: INTRO (0s - 4s) -->
+      <section
+        id="scene-intro"
+        class="clip scene"
+        data-start="0"
+        data-duration="4"
+        data-track-index="0"
+        data-track-kind="graphics"
+      >
+        <div class="intro-inner">
+          <div id="intro-brand" class="brand-pill">
+            <img src="assets/zhizhen-mark.png" alt="职真" />
+            <span class="zh">职真</span>
+            <span class="en">在线实战微测评</span>
+          </div>
+          <h1 id="intro-title" class="intro-title">如何顺利完成本次在线测评</h1>
+          <p id="intro-sub" class="intro-sub">
+            35 秒快速了解摄像头检测、2+5 分钟计时流程、防作弊提醒及答卷提交方式。
+          </p>
+          <div id="intro-steps" class="intro-steps">
+            <div class="intro-step-card">
+              <div class="step-num-dot">1</div>
+              <span>摄像头检测</span>
+            </div>
+            <div class="intro-step-card">
+              <div class="step-num-dot">2</div>
+              <span>2 分钟审题</span>
+            </div>
+            <div class="intro-step-card">
+              <div class="step-num-dot">3</div>
+              <span>5 分钟作答</span>
+            </div>
+            <div class="intro-step-card">
+              <div class="step-num-dot">4</div>
+              <span>提交完成</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 1: WELCOME & CAMERA CHECK (4s - 10.5s) -->
+      <section
+        id="scene-welcome"
+        class="clip scene"
+        data-start="4"
+        data-duration="6.5"
+        data-track-index="0"
+        data-track-kind="graphics"
+      >
+        <div class="scene-inner">
+          <div class="top-bar">
+            <div class="step-title-group">
+              <span class="step-badge">第 1 / 5 步</span>
+              <h2 class="step-heading">开启摄像头检测并进入全屏测评</h2>
+            </div>
+            <div class="top-brand">
+              <img src="assets/zhizhen-mark.png" alt="" />
+              <span>职真 ZhiZhen</span>
+            </div>
+          </div>
+
+          <div class="stage-wrap">
+            <img class="stage-img" src="assets/screens/01-welcome.png" alt="开始前大厅" />
+            <div id="s1-ring-cam" class="ring" style="left: 760px; top: 554px; width: 168px; height: 48px;"></div>
+            <div id="s1-tag-cam" class="callout-tag tag-blue" style="left: 760px; top: 496px;">
+              1. 先点击「开启摄像头检测」
+            </div>
+            <div id="s1-ring-begin" class="ring ring-emerald" style="left: 1094px; top: 642px; width: 196px; height: 48px;"></div>
+            <div id="s1-tag-begin" class="callout-tag tag-emerald" style="left: 930px; top: 584px;">
+              2. 点击「开始进入测评」自动进入全屏
+            </div>
+            <svg id="s1-cursor" class="cursor" style="left: 835px; top: 575px;" viewBox="0 0 28 28" fill="none">
+              <path d="M5 3L22 13.5L13.5 15.5L9.5 23.5L5 3Z" fill="#111827" stroke="#FFFFFF" stroke-width="2" />
+            </svg>
+          </div>
+
+          <div class="caption-bar">
+            <p class="caption-text">
+              阅读右侧测评须知，先点击<strong>「开启摄像头检测」</strong>确认画面清晰，再点击<strong>「开始进入测评」</strong>以全屏模式开始。
+            </p>
+            <div class="progress-dots">
+              <span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 2: 2-MINUTE READING PHASE (10.5s - 17.5s) -->
+      <section
+        id="scene-reading"
+        class="clip scene"
+        data-start="10.5"
+        data-duration="7"
+        data-track-index="0"
+        data-track-kind="graphics"
+      >
+        <div class="scene-inner">
+          <div class="top-bar">
+            <div class="step-title-group">
+              <span class="step-badge">第 2 / 5 步</span>
+              <h2 class="step-heading">2 分钟只读审题阶段</h2>
+            </div>
+            <div class="top-brand">
+              <img src="assets/zhizhen-mark.png" alt="" />
+              <span>职真 ZhiZhen</span>
+            </div>
+          </div>
+
+          <div class="stage-wrap">
+            <img class="stage-img" src="assets/screens/02-reading.jpg" alt="审题阶段" />
+            <div id="s2-ring-timer" class="ring" style="left: 615px; top: 46px; width: 220px; height: 54px;"></div>
+            <div id="s2-tag-timer" class="callout-tag tag-blue" style="left: 530px; top: 112px;">
+              2 分钟审题倒计时（此时作答区只读锁定）
+            </div>
+            <div id="s2-ring-start" class="ring ring-emerald" style="left: 998px; top: 46px; width: 168px; height: 54px;"></div>
+            <div id="s2-tag-start" class="callout-tag tag-emerald" style="left: 880px; top: 112px;">
+              提前读完？点击立即开启 5 分钟作答
+            </div>
+            <div id="s2-ring-alert" class="ring ring-red" style="left: 222px; top: 48px; width: 210px; height: 50px;"></div>
+            <div id="s2-tag-alert" class="callout-tag tag-red" style="left: 222px; top: 112px;">
+              实时防作弊监测 — 请保持全屏，切勿切屏或截屏
+            </div>
+          </div>
+
+          <div class="caption-bar">
+            <p class="caption-text">
+              2 分钟审题期内请专注阅读背景与要求。理解题意后，可随时点击<strong>「开始 5 分钟作答」</strong>立即解锁答题区。
+            </p>
+            <div class="progress-dots">
+              <span class="dot"></span><span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 3: 5-MINUTE ANSWERING PHASE (17.5s - 24.5s) -->
+      <section
+        id="scene-answering"
+        class="clip scene"
+        data-start="17.5"
+        data-duration="7"
+        data-track-index="0"
+        data-track-kind="graphics"
+      >
+        <div class="scene-inner">
+          <div class="top-bar">
+            <div class="step-title-group">
+              <span class="step-badge">第 3 / 5 步</span>
+              <h2 class="step-heading">5 分钟正式作答阶段</h2>
+            </div>
+            <div class="top-brand">
+              <img src="assets/zhizhen-mark.png" alt="" />
+              <span>职真 ZhiZhen</span>
+            </div>
+          </div>
+
+          <div class="stage-wrap">
+            <img class="stage-img" src="assets/screens/03-answering.jpg" alt="作答阶段" />
+            <div id="s3-ring-editor" class="ring" style="left: 635px; top: 185px; width: 650px; height: 515px;"></div>
+            <div id="s3-tag-editor" class="callout-tag tag-blue" style="left: 655px; top: 130px;">
+              答题区已解锁 — 在此编写代码或填写答案
+            </div>
+            <div id="s3-ring-cam" class="ring ring-red" style="left: 1214px; top: 622px; width: 182px; height: 118px;"></div>
+            <div id="s3-tag-cam" class="callout-tag" style="left: 775px; top: 656px;">
+              右下角实时录像（可点击图标切换角落位置）
+            </div>
+            <div id="s3-ring-submit" class="ring ring-emerald" style="left: 1002px; top: 46px; width: 146px; height: 52px;"></div>
+            <div id="s3-tag-submit" class="callout-tag tag-emerald" style="left: 910px; top: 110px;">
+              作答完成后点击「提交答卷」
+            </div>
+          </div>
+
+          <div class="caption-bar">
+            <p class="caption-text">
+              请在倒计时结束前完成作答。右下角摄像头全程录制，完成后点击<strong>「提交答卷」</strong>（倒计时归零将自动提交）。
+            </p>
+            <div class="progress-dots">
+              <span class="dot"></span><span class="dot"></span><span class="dot active"></span><span class="dot"></span><span class="dot"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 4: OPTIONAL SAMPLE SWITCH (24.5s - 30.5s) -->
+      <section
+        id="scene-switch"
+        class="clip scene"
+        data-start="24.5"
+        data-duration="6"
+        data-track-index="0"
+        data-track-kind="graphics"
+      >
+        <div class="scene-inner">
+          <div class="top-bar">
+            <div class="step-title-group">
+              <span class="step-badge">第 4 / 5 步</span>
+              <h2 class="step-heading">单向切换题目（可选）</h2>
+            </div>
+            <div class="top-brand">
+              <img src="assets/zhizhen-mark.png" alt="" />
+              <span>职真 ZhiZhen</span>
+            </div>
+          </div>
+
+          <div class="stage-wrap">
+            <img class="stage-img" src="assets/screens/04-switch.jpg" alt="换题确认" />
+            <div id="s4-ring-modal" class="ring ring-red" style="left: 515px; top: 270px; width: 450px; height: 210px;"></div>
+            <div id="s4-tag-modal" class="callout-tag tag-red" style="left: 530px; top: 205px;">
+              单向不可逆 — 已跳过的题目将永久锁定无法返回
+            </div>
+          </div>
+
+          <div class="caption-bar">
+            <p class="caption-text">
+              若本场包含多道备选题且方向不匹配，可点击<strong>「换下一题」</strong>重新开启 2+5 分钟计时，但无法返回已跳过的题目。
+            </p>
+            <div class="progress-dots">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot active"></span><span class="dot"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCENE 5: SUBMITTED & DONE (30.5s - 36s) -->
+      <section
+        id="scene-submitted"
+        class="clip scene"
+        data-start="30.5"
+        data-duration="5.5"
+        data-track-index="0"
+        data-track-kind="graphics"
+      >
+        <div class="scene-inner">
+          <div class="top-bar">
+            <div class="step-title-group">
+              <span class="step-badge" style="background: #059669;">第 5 / 5 步</span>
+              <h2 class="step-heading">提交成功 · 祝您顺利通过</h2>
+            </div>
+            <div class="top-brand">
+              <img src="assets/zhizhen-mark.png" alt="" />
+              <span>职真 ZhiZhen</span>
+            </div>
+          </div>
+
+          <div class="stage-wrap">
+            <img class="stage-img" src="assets/screens/05-submitted.png" alt="提交完成" />
+            <div id="s5-ring-done" class="ring ring-emerald" style="left: 485px; top: 230px; width: 510px; height: 320px;"></div>
+            <div id="s5-tag-done" class="callout-tag tag-emerald" style="left: 560px; top: 165px;">
+              提交完成！系统自动关闭摄像头并退出全屏
+            </div>
+          </div>
+
+          <div class="caption-bar" style="border-left-color: #059669;">
+            <p class="caption-text">
+              交卷后，您的作答结果与录像将安全同步至招聘团队。现在即可开始您的正式测评，祝您发挥出色！
+            </p>
+            <div class="progress-dots">
+              <span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot active" style="background: #059669;"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      tl.fromTo("#intro-brand", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 0.15);
+      tl.fromTo("#intro-title", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.45);
+      tl.fromTo("#intro-sub", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, 0.75);
+      tl.fromTo("#intro-steps .intro-step-card", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.12, ease: "power3.out" }, 1.15);
+
+      tl.fromTo("#s1-ring-cam, #s1-tag-cam", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }, 4.5);
+      tl.fromTo("#s1-cursor", { opacity: 0, x: -60, y: -40 }, { opacity: 1, x: 0, y: 0, duration: 0.55, ease: "power2.out" }, 4.6);
+      tl.to("#s1-cursor", { scale: 0.85, duration: 0.12, yoyo: true, repeat: 1 }, 5.6);
+      tl.to("#s1-ring-cam, #s1-tag-cam", { opacity: 0, duration: 0.3 }, 6.7);
+      tl.fromTo("#s1-ring-begin, #s1-tag-begin", { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }, 7.0);
+      tl.to("#s1-cursor", { x: 345, y: 88, duration: 0.65, ease: "power2.inOut" }, 7.0);
+      tl.to("#s1-cursor", { scale: 0.85, duration: 0.12, yoyo: true, repeat: 1 }, 8.1);
+
+      tl.fromTo("#s2-ring-timer, #s2-tag-timer", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 11.0);
+      tl.to("#s2-ring-timer, #s2-tag-timer", { opacity: 0, duration: 0.25 }, 12.95);
+      tl.fromTo("#s2-ring-start, #s2-tag-start", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 13.25);
+      tl.to("#s2-ring-start, #s2-tag-start", { opacity: 0, duration: 0.25 }, 15.05);
+      tl.fromTo("#s2-ring-alert, #s2-tag-alert", { opacity: 0, y: -12 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 15.35);
+
+      tl.fromTo("#s3-ring-editor, #s3-tag-editor", { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }, 18.0);
+      tl.to("#s3-ring-editor, #s3-tag-editor", { opacity: 0, duration: 0.25 }, 19.95);
+      tl.fromTo("#s3-ring-cam, #s3-tag-cam", { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }, 20.25);
+      tl.to("#s3-ring-cam, #s3-tag-cam", { opacity: 0, duration: 0.25 }, 22.05);
+      tl.fromTo("#s3-ring-submit, #s3-tag-submit", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }, 22.35);
+
+      tl.fromTo("#s4-ring-modal, #s4-tag-modal", { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power2.out" }, 25.1);
+      tl.fromTo("#s5-ring-done, #s5-tag-done", { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power2.out" }, 31.1);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

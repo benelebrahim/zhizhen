@@ -120,7 +120,7 @@ export const messages = {
   tab1Audit: ["简历声明核验", "Evidence Audit"],
   tab2Studio: ["顺序微测评题库 (2+5分钟)", "Work Sample Studio (2+5m)"],
   tab3Report: ["终审与防作弊报告", "Final & Integrity Report"],
-  nextToStudioBtn: ["下一步：编排 3 道顺序实战微测评", "Next: Curate 3 Sequential Work Samples"],
+  nextToStudioBtn: ["创建实战微测评", "Create Work Samples"],
 
   // Tab 1: Evidence Audit
   authenticityScoreLabel: ["简历真实度评分", "Resume Authenticity Score"],
@@ -790,6 +790,11 @@ export const messages = {
   backendError24: ["无法解析该 PDF 文件，文件可能已损坏或格式异常。","Unable to parse this PDF file. It may be corrupted or invalid."],
   backendError25: ["未能从 PDF 中提取到有效文字（可能是纯图片扫描件），请粘贴简历文本或上传文字版 PDF。","No selectable text was found in this PDF (it may be a scanned image). Please paste the text or upload a text-based PDF."],
   backendError26: ["该 PDF 文件已加密保护，请先解除密码后再上传，或直接粘贴简历文本。","This PDF file is password-protected. Unlock it first or paste the resume text directly."],
+  welcomeGuideTitle: ["35 秒操作指引视频（静音图文）", "35s Assessment Walkthrough (Silent)"],
+  welcomeGuideDesc: ["快速了解摄像头检测、2+5 分钟计时与交卷界面", "See where to click for camera check, timers, and submit"],
+  welcomeGuideWatchBtn: ["观看指引视频", "Watch Guide"],
+  welcomeGuideModalTitle: ["职真在线测评操作指引（35 秒）", "ZhiZhen Assessment Walkthrough (35s)"],
+  welcomeGuideCloseBtn: ["关闭指引", "Close Guide"],
 } as const satisfies Record<string, BilingualPair>;
 
 export type MessageKey = keyof typeof messages;

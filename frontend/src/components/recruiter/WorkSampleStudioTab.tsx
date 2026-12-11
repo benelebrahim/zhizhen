@@ -766,9 +766,9 @@ export default function WorkSampleStudioTab({
   return (
     <div className="zp-studio space-y-4 pb-16">
       {/* Studio Header Card */}
-      <div className="zp-studio-toolbar flex flex-col justify-between gap-4 rounded-lg border border-[#E5E7EB] bg-white p-4 sm:flex-row sm:items-center dark:border-[#2A333E] dark:bg-[#1A2027]">
-        <div className="max-w-3xl">
-          <h2 className="text-sm font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+      <div className="zp-studio-toolbar flex flex-col gap-3.5 rounded-lg border border-[#E5E7EB] bg-white p-5 dark:border-[#2A333E] dark:bg-[#1A2027]">
+        <div className="w-full">
+          <h2 className="text-base font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
             {t("studioTitle")}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
@@ -777,7 +777,7 @@ export default function WorkSampleStudioTab({
         </div>
 
         {!isLocked && (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-[#E5E7EB] pt-3.5 dark:border-[#2A333E]">
             {hasExistingWithOpenSlots && (
               <>
                 <label className="inline-flex items-center gap-1.5 text-xs text-[#6B7280] dark:text-[#9AA5B1]">

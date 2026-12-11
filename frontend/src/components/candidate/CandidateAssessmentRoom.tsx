@@ -571,6 +571,7 @@ export default function CandidateAssessmentRoom({
   const [isBeginning, setIsBeginning] = useState(false);
   const [isStartingAnswer, setIsStartingAnswer] = useState(false);
   const [showSwitchConfirm, setShowSwitchConfirm] = useState(false);
+  const [showGuideVideo, setShowGuideVideo] = useState(false);
   const [isSwitchingSample, setIsSwitchingSample] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [autoSubmitted, setAutoSubmitted] = useState(false);
@@ -1334,8 +1335,11 @@ export default function CandidateAssessmentRoom({
           <PortalHeader portal="candidate" />
           <main className="flex flex-1 items-center justify-center p-5">
             <div className="w-full max-w-lg rounded-xl border border-slate-200/90 bg-white p-9 text-center shadow-[0_1px_3px_rgba(15,23,42,0.04)] dark:border-[#263145] dark:bg-[#131924]">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-                <CheckCircle2 className="h-6 w-6" />
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                <CheckCircle2
+                  style={{ width: 36, height: 36 }}
+                  strokeWidth={1.75}
+                />
               </div>
 
               {session.target_role && (
@@ -1384,11 +1388,63 @@ export default function CandidateAssessmentRoom({
                 <p className="zp-welcome-name"><bdi>{session.candidate_name}</bdi></p>
                 <p className="zp-welcome-role"><bdi>{session.target_role}</bdi></p>
                 <p className="zp-welcome-luck">{t("welcomeGoodLuck")}</p>
+
+                {/* 35s Silent Walkthrough Guide Trigger */}
+                <div className="mt-6 w-full rounded-xl border border-[#CCD8FF] bg-[#F5F8FF] p-4 dark:border-[#2A333E] dark:bg-[#0F141A]">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
+                        <Video className="h-4 w-4 shrink-0 text-[#426EFF]" />
+                        <span>{t("welcomeGuideTitle")}</span>
+                      </div>
+                      <p className="mt-1 text-xs leading-relaxed text-[#6B7280] dark:text-[#9AA5B1]">
+                        {t("welcomeGuideDesc")}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowGuideVideo(true)}
+                      data-testid="watch-guide-video-btn"
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#426EFF] px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#3158D9]"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      <span>{t("welcomeGuideWatchBtn")}</span>
+                    </button>
+                  </div>
+                </div>
               </section>
+            </div>
+            <div className="zp-welcome-preparation">
+              <h2 className="zp-welcome-rules-heading">{t("welcomeBeforeStart")}</h2>
+              <ol className="zp-welcome-rules">
+                <li className="zp-welcome-card">
+                  <span className="zp-welcome-rule-number" aria-hidden="true">1</span>
+                  <div>
+                    <h3>{t("welcomeTimedTitle", { total: lobbyTotalSamples })}</h3>
+                    <p>{t("welcomeTimedDesc")}</p>
+                    {lobbyTotalSamples > 1 && <p>{t("lobbyRule1Desc", { total: lobbyTotalSamples, switches: lobbySwitches })}</p>}
+                    <p>{t("lobbyRule3Desc")}</p>
+                  </div>
+                </li>
+                <li className="zp-welcome-card">
+                  <span className="zp-welcome-rule-number" aria-hidden="true">2</span>
+                  <div>
+                    <h3>{t("welcomeCameraTitle")}</h3>
+                    <p>{t("lobbyRule5Desc")}</p>
+                    <p>{t("welcomeFairness")}</p>
+                    <p>{t("lobbyRule4Desc")}</p>
+                  </div>
+                </li>
+                <li className="zp-welcome-card">
+                  <span className="zp-welcome-rule-number" aria-hidden="true">3</span>
+                  <div><h3>{t("welcomeOneGoTitle")}</h3><p>{t("welcomeOneGoDesc")}</p></div>
+                </li>
+              </ol>
+
               {/* Required Pre-Start Camera Readiness Check Card */}
               <div
                 data-testid="lobby-camera-check"
-                className="zp-welcome-camera"
+                className="zp-welcome-card zp-welcome-camera"
               >
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 flex-1">
@@ -1469,33 +1525,6 @@ export default function CandidateAssessmentRoom({
                   )}
                 </div>
               </div>
-            </div>
-            <div className="zp-welcome-preparation">
-              <h2 className="zp-welcome-rules-heading">{t("welcomeBeforeStart")}</h2>
-              <ol className="zp-welcome-rules">
-                <li className="zp-welcome-card">
-                  <span className="zp-welcome-rule-number" aria-hidden="true">1</span>
-                  <div>
-                    <h3>{t("welcomeTimedTitle", { total: lobbyTotalSamples })}</h3>
-                    <p>{t("welcomeTimedDesc")}</p>
-                    {lobbyTotalSamples > 1 && <p>{t("lobbyRule1Desc", { total: lobbyTotalSamples, switches: lobbySwitches })}</p>}
-                    <p>{t("lobbyRule3Desc")}</p>
-                  </div>
-                </li>
-                <li className="zp-welcome-card">
-                  <span className="zp-welcome-rule-number" aria-hidden="true">2</span>
-                  <div>
-                    <h3>{t("welcomeCameraTitle")}</h3>
-                    <p>{t("lobbyRule5Desc")}</p>
-                    <p>{t("welcomeFairness")}</p>
-                    <p>{t("lobbyRule4Desc")}</p>
-                  </div>
-                </li>
-                <li className="zp-welcome-card">
-                  <span className="zp-welcome-rule-number" aria-hidden="true">3</span>
-                  <div><h3>{t("welcomeOneGoTitle")}</h3><p>{t("welcomeOneGoDesc")}</p></div>
-                </li>
-              </ol>
 
               {actionError && (
                 <div
@@ -1535,6 +1564,53 @@ export default function CandidateAssessmentRoom({
               </div>
             </div>
           </main>
+
+          {/* Silent Bilingual Assessment Walkthrough Video Modal */}
+          {showGuideVideo && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("welcomeGuideModalTitle")}
+              onClick={() => setShowGuideVideo(false)}
+            >
+              <div
+                className="w-full max-w-4xl overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-[#263145] dark:bg-[#131924]"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-[#263145]">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-slate-100">
+                    <Video className="h-4 w-4 text-[#426EFF]" />
+                    <span>{t("welcomeGuideModalTitle")}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowGuideVideo(false)}
+                    className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 px-3 text-xs font-medium text-slate-600 hover:bg-slate-50 dark:border-[#263145] dark:text-slate-300 dark:hover:bg-[#1A2027]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>{t("welcomeGuideCloseBtn")}</span>
+                  </button>
+                </div>
+                <div className="bg-slate-950">
+                  <video
+                    key={language}
+                    controls
+                    autoPlay
+                    muted
+                    playsInline
+                    preload="metadata"
+                    src={
+                      language === "zh"
+                        ? "/videos/assessment-guide-zh.mp4"
+                        : "/videos/assessment-guide-en.mp4"
+                    }
+                    className="aspect-video w-full bg-black object-contain"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1601,79 +1677,16 @@ export default function CandidateAssessmentRoom({
   // The choice page keeps the same actions in its help panel; no timer or proctoring behavior changes.
   const assessmentControls = (
       <header className="zp-active-assessment-header sticky top-0 z-30 w-full border-b border-[#E5E7EB] bg-white dark:border-[#2A333E] dark:bg-[#1A2027]">
-        <div className="zp-active-toolbar flex w-full items-center justify-between gap-2 px-3 sm:px-5">
-          {/* Left: Brand Emblem + Role + Sample Indicator + Format Badge */}
-          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <div
-              className="hidden"
-              aria-hidden="true"
-            >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 16 16"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M3 3.5H13L5.2 12.5H13"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-
-            </div>
-
-            <span className="hidden max-w-[190px]  text-xs font-semibold text-[#1F2937] xl:inline-block dark:text-[#F3F4F6]">
-              <bdi>{activeSession.target_role}</bdi>
-            </span>
-
-            <span className="shrink-0 rounded border border-[#CCD8FF] bg-[#EFF3FF] px-2 py-0.5 text-xs font-semibold text-[#426EFF] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#426EFF]">
-              {t("sampleProgressPill", {
-                current: currentSampleNum,
-                total: totalSamples,
-              })}
-            </span>
-
-            {totalSamples > 1 && (
-              <span className="hidden shrink-0 rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2 py-0.5 text-xs font-medium text-[#6B7280] xl:inline-block dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]">
-                {t("switchesLeftPill", {
-                  left: activeSession.switches_remaining,
-                })}
-              </span>
-            )}
-
-            <span className="hidden shrink-0 rounded border border-[#E5E7EB] bg-[#F8F9FB] px-2 py-0.5 text-xs font-medium text-[#6B7280] md:inline-block dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]">
-              {t(FORMAT_BADGE_KEY[taskFormat])}
-            </span>
-          </div>
-
-          {/* Center: High-Visibility Two-Phase Timer Block */}
-          <div
-            className={`zp-phase-timer flex shrink-0 items-center gap-2.5 rounded-[6px] border px-3.5 py-1.5 transition-colors ${timerBoxClass}`}
-            role="timer"
-            aria-live="off"
-          >
-            <span className="text-xs font-bold ">
-              {t(isReading ? "phaseBadgeReading" : "phaseBadgeAnswering")}
-            </span>
-            <span className="font-mono text-xl font-bold leading-none tabular-nums sm:text-2xl">
-              {formatCountdown(remainingSeconds)}
-            </span>
-          </div>
-
-          {/* Right: Live Integrity Counter Pill + Phase Action Buttons + Bilingual Switcher + Theme Toggle */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Live Integrity Status Counter Pill & Event Drawer */}
+        <div className="zp-active-toolbar w-full px-3 sm:px-5">
+          {/* Left: Integrity Alerts Pill & Drawer ONLY */}
+          <div className="flex min-w-0 items-center justify-self-start">
             <div ref={alertDrawerRef} className="relative">
               <button
                 type="button"
                 onClick={() => setShowAlertDrawer((prev) => !prev)}
                 aria-expanded={showAlertDrawer}
                 data-testid="candidate-integrity-pill"
-                className={`inline-flex h-8 items-center gap-1.5 rounded-[6px] border px-2.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex h-9 items-center gap-1.5 rounded-[6px] border px-3 text-xs font-semibold transition-colors ${
                   alertCount === 0
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100/80 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                     : alertCount >= 2 || bannerIsSevere
@@ -1686,12 +1699,12 @@ export default function CandidateAssessmentRoom({
                 ) : (
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 )}
-                <span className="hidden md:inline">
+                <span className="hidden sm:inline">
                   {alertCount === 0
                     ? t("monitorCleanPill")
                     : t("monitorAlertPill", { count: alertCount })}
                 </span>
-                <span className="md:hidden font-mono">{alertCount}</span>
+                <span className="sm:hidden font-mono">{alertCount}</span>
                 <ChevronDown className="h-3 w-3 shrink-0 opacity-75" />
               </button>
 
@@ -1700,7 +1713,7 @@ export default function CandidateAssessmentRoom({
                   role="dialog"
                   aria-label={t("alertDrawerTitle")}
                   data-testid="candidate-alert-drawer"
-                  className="absolute right-0 top-10 z-50 w-80 max-w-[90vw] rounded-lg border border-[#E5E7EB] bg-white shadow-xl dark:border-[#2A333E] dark:bg-[#1A2027]"
+                  className="absolute left-0 top-11 z-50 w-80 max-w-[90vw] rounded-lg border border-[#E5E7EB] bg-white shadow-xl dark:border-[#2A333E] dark:bg-[#1A2027]"
                 >
                   <div className="flex items-center justify-between border-b border-[#E5E7EB] px-3.5 py-2.5 dark:border-[#2A333E]">
                     <span className="text-xs font-semibold text-[#1F2937] dark:text-[#F3F4F6]">
@@ -1775,6 +1788,24 @@ export default function CandidateAssessmentRoom({
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Center: High-Visibility Two-Phase Timer Block */}
+          <div
+            className={`zp-phase-timer flex shrink-0 items-center justify-self-center gap-2.5 rounded-[6px] border px-3.5 py-1.5 transition-colors ${timerBoxClass}`}
+            role="timer"
+            aria-live="off"
+          >
+            <span className="text-xs font-bold ">
+              {t(isReading ? "phaseBadgeReading" : "phaseBadgeAnswering")}
+            </span>
+            <span className="font-mono text-xl font-bold leading-none tabular-nums sm:text-2xl">
+              {formatCountdown(remainingSeconds)}
+            </span>
+          </div>
+
+          {/* Right: Switch/Start/Submit Action Buttons + Bilingual Switcher + Theme Toggle */}
+          <div className="flex shrink-0 items-center justify-self-end gap-1.5 sm:gap-2">
 
             {totalSamples > 1 && activeSession.switches_remaining > 0 && (
               <button
@@ -1912,6 +1943,13 @@ export default function CandidateAssessmentRoom({
               <span>{t(isSubmitting ? "submittingAssessmentBtn" : isStartingAnswer ? "starting5MinBtn" : "choiceNext")}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
+          </div>
+          {/* Full-Width Header Bottom Countdown Progress Bar (2m Reading & 5m Answering) */}
+          <div className="h-[3px] w-full bg-[#E5E7EB] dark:bg-[#2A333E]">
+            <div
+              className={`h-full transition-all duration-300 ${progressBarClass}`}
+              style={{ width: `${progressPct}%` }}
+            />
           </div>
         </header>
       ) : assessmentControls}
