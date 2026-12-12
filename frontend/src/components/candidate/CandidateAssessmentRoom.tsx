@@ -1373,7 +1373,7 @@ export default function CandidateAssessmentRoom({
     return (
       <div className="zp-candidate candidate-assessment-shell">
         <PrintBlockedAssessmentNotice />
-        <div className="candidate-screen-content flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0F141A]">
+        <div className="candidate-screen-content zp-welcome-screen flex min-h-screen flex-col bg-[#F4F6F9] dark:bg-[#0F141A]">
           <PortalHeader portal="candidate" />
           <main className="zp-welcome-layout">
             <div className="zp-welcome-introduction">
@@ -1382,11 +1382,40 @@ export default function CandidateAssessmentRoom({
                 <p>{t("welcomeApplicationThanks", { role: session.target_role })}</p>
                 <p>{t("welcomeShowSkills")}</p>
               </section>
+
+              <section className="zp-welcome-card zp-welcome-video-card" data-testid="lobby-guide-video">
+                <div className="zp-welcome-video-header">
+                  <div className="flex items-center gap-2">
+                    <Video className="h-4 w-4 shrink-0 text-[#426EFF] dark:text-[#60A5FA]" />
+                    <h2>{t("welcomeVideoTitle")}</h2>
+                  </div>
+                  <span className="zp-welcome-video-badge">{t("welcomeVideoBadge")}</span>
+                </div>
+                <div className="zp-welcome-video-frame">
+                  <video
+                    key={language}
+                    src={
+                      language === "zh"
+                        ? "/videos/assessment-guide-zh.mp4"
+                        : "/videos/assessment-guide-en.mp4"
+                    }
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+              </section>
+
               <section className="zp-welcome-card zp-welcome-static">
-                <ZhiZhenLogo variant="horizontal" size="lg" />
-                <p className="zp-welcome-name"><bdi>{session.candidate_name}</bdi></p>
-                <p className="zp-welcome-role"><bdi>{session.target_role}</bdi></p>
-                <p className="zp-welcome-luck">{t("welcomeGoodLuck")}</p>
+                <div className="flex w-full items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <ZhiZhenLogo variant="horizontal" size="md" />
+                    <p className="zp-welcome-name"><bdi>{session.candidate_name}</bdi></p>
+                    <p className="zp-welcome-role"><bdi>{session.target_role}</bdi></p>
+                  </div>
+                  <p className="zp-welcome-luck shrink-0">{t("welcomeGoodLuck")}</p>
+                </div>
               </section>
             </div>
             <div className="zp-welcome-preparation">
@@ -1483,7 +1512,7 @@ export default function CandidateAssessmentRoom({
 
                   {/* Compact Live Mirrored Lobby Preview */}
                   {cameraStatus === "ready" && cameraStream && (
-                    <div className="relative h-[112px] w-[184px] shrink-0 overflow-hidden rounded-lg border border-emerald-400/70 bg-slate-950 shadow-sm">
+                    <div className="relative h-[88px] w-[148px] shrink-0 overflow-hidden rounded-lg border border-emerald-400/70 bg-slate-950 shadow-sm">
                       <video
                         ref={lobbyVideoRef}
                         autoPlay

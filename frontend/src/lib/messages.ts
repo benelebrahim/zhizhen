@@ -417,6 +417,8 @@ export const messages = {
   welcomePersonalGreeting: ["您好，{name}", "Hello, {name}"],
   welcomeApplicationThanks: ["感谢您申请“{role}”岗位，欢迎参加本次测评。", "Thank you for applying for {role}, and welcome to your assessment."],
   welcomeShowSkills: ["通过这次测评，展示您的实际能力与岗位经验。", "This is your chance to show your practical skills and experience."],
+  welcomeVideoTitle: ["如何完成本次测评", "How to Pass the Assessment"],
+  welcomeVideoBadge: ["视频指南", "Video Guide"],
   welcomeGoodLuck: ["祝您好运！", "Good luck!"],
   welcomeBeforeStart: ["开始前，请先了解以下事项：", "A few things before you start:"],
   welcomeTimedTitle: ["本次测评共 {total} 道实战题，分阶段计时", "{total} practical work sample(s), with timed phases"],
