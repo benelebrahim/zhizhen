@@ -1512,7 +1512,7 @@ export default function CandidateAssessmentRoom({
 
                   {/* Compact Live Mirrored Lobby Preview */}
                   {cameraStatus === "ready" && cameraStream && (
-                    <div className="relative h-[88px] w-[148px] shrink-0 overflow-hidden rounded-lg border border-emerald-400/70 bg-slate-950 shadow-sm">
+                    <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-emerald-400/70 bg-slate-950 shadow-sm">
                       <video
                         ref={lobbyVideoRef}
                         autoPlay
@@ -1902,9 +1902,9 @@ export default function CandidateAssessmentRoom({
             </button>
           </div>
           {/* Full-Width Header Bottom Countdown Progress Bar (2m Reading & 5m Answering) */}
-          <div className="h-[3px] w-full bg-[#E5E7EB] dark:bg-[#2A333E]">
+          <div className="h-1 w-full bg-[#E5E7EB] dark:bg-[#283240]">
             <div
-              className={`h-full transition-all duration-300 ${progressBarClass}`}
+              className={`h-full transition-[width] duration-300 ease-out ${progressBarClass}`}
               style={{ width: `${progressPct}%` }}
             />
           </div>

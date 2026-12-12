@@ -419,7 +419,7 @@ export const messages = {
   welcomeShowSkills: ["通过这次测评，展示您的实际能力与岗位经验。", "This is your chance to show your practical skills and experience."],
   welcomeVideoTitle: ["如何完成本次测评", "How to Pass the Assessment"],
   welcomeVideoBadge: ["视频指南", "Video Guide"],
-  welcomeGoodLuck: ["祝您好运！", "Good luck!"],
+  welcomeGoodLuck: ["祝您顺利", "Good luck"],
   welcomeBeforeStart: ["开始前，请先了解以下事项：", "A few things before you start:"],
   welcomeTimedTitle: ["本次测评共 {total} 道实战题，分阶段计时", "{total} practical work sample(s), with timed phases"],
   welcomeTimedDesc: ["每题先有 2 分钟只读审题时间，随后进入 5 分钟作答；计时结束后将自动推进或提交。", "Each sample starts with 2 minutes of read-only review, followed by 5 minutes to answer. The assessment advances or submits when time expires."],
@@ -428,8 +428,8 @@ export const messages = {
   welcomeOneGoTitle: ["请一次完成测评", "Complete the assessment in one go"],
   welcomeOneGoDesc: ["请预留不受打扰的时间，并在准备就绪后开始。", "Set aside uninterrupted time and begin when you are ready."],
   choiceNext: ["下一步", "Next"],
-  choiceSelectOne: ["请选择一项", "SELECT ONLY ONE"],
-  choiceSelectMultiple: ["请选择所有适用项", "SELECT ALL THAT APPLY"],
+  choiceSelectOne: ["请选择一项", "Select only one"],
+  choiceSelectMultiple: ["请选择所有适用项", "Select all that apply"],
   choicePoweredBy: ["由职真 ZhiZhen 提供支持", "Powered by ZhiZhen"],
   choiceHelp: ["测评帮助与设置", "Assessment help and settings"],
 
@@ -438,9 +438,9 @@ export const messages = {
   lobbyTitle: ["欢迎参加岗位实战微测评", "Welcome to Your Practical Role Assessment"],
   // unslop-anything-ignore welcome-back -- the user explicitly requires the existing candidate greeting.
   lobbyGreeting: [
-    "您好，{name}！在正式开始前，请仔细阅读以下 5 项测评流程与作答须知，并完成摄像头检测：",
+    "您好，{name}。在正式开始前，请仔细阅读以下 5 项测评流程与作答须知，并完成摄像头检测：",
     // unslop-anything-ignore welcome-back -- verbatim greeting required by the user.
-    "Hello, {name}! Before you begin, please review the 5 assessment rules below and complete the camera readiness check:",
+    "Hello, {name}. Before you begin, please review the 5 assessment rules below and complete the camera readiness check:",
   ],
   lobbyRule1SingleTitle: [
     "1 道岗位实战模拟测评（专注完成）",
@@ -539,8 +539,8 @@ export const messages = {
     "Move camera preview to another corner",
   ],
   cameraDisconnectedBanner: [
-    "警告：检测到摄像头已断开或画面中断，该异常已被系统记录！请立即检查摄像头连接并恢复画面。",
-    "Warning: Camera disconnected or video stream interrupted! This event has been logged — please reconnect your camera immediately.",
+    "警告：检测到摄像头已断开或画面中断，该异常已被系统记录。请立即检查摄像头连接并恢复画面。",
+    "Warning: Camera disconnected or video stream interrupted. This event has been logged — please reconnect your camera immediately.",
   ],
   cameraReconnectBtn: ["重新连接摄像头", "Reconnect Camera"],
 

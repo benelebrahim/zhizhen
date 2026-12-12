@@ -13,6 +13,7 @@ import {
   ExternalLink,
   FileArchive,
   FileCode,
+  FilePlus2,
   FileText,
   Image as ImageIcon,
   ListChecks,
@@ -23,7 +24,6 @@ import {
   Plus,
   RefreshCw,
   Send,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -814,9 +814,9 @@ export default function WorkSampleStudioTab({
                   className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[6px] bg-[#426EFF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9] disabled:opacity-50"
                 >
                   {isGeneratingMore ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <Sparkles className="h-3.5 w-3.5" />
+                    <FilePlus2 className="h-4 w-4" />
                   )}
                   <span>
                     {t(

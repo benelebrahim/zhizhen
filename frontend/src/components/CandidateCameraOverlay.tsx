@@ -134,7 +134,7 @@ export default function CandidateCameraOverlay({
     <div
       data-testid="candidate-camera-overlay"
       data-corner={corner}
-      className={`fixed ${CORNER_POSITION_CLASSES[corner]} z-40 h-[124px] w-[200px] select-none overflow-hidden rounded-[10px] border border-slate-700/85 bg-slate-950 shadow-2xl transition-all duration-150`}
+      className={`fixed ${CORNER_POSITION_CLASSES[corner]} z-40 h-32 w-52 select-none overflow-hidden rounded-xl border border-slate-700/85 bg-slate-950 shadow-xl transition-[transform,opacity] duration-150 ease-out`}
     >
       {/* Mirrored Live Webcam Preview */}
       <video
