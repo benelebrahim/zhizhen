@@ -96,6 +96,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Railway mounts an initially empty volume at /app/backend/data, which hides
+# the directories created in the image. Recreate them at startup so session,
+# recording, and attachment writes never fail with FileNotFoundError.
+session_store.file_path.parent.mkdir(parents=True, exist_ok=True)
+session_store.recordings_dir.mkdir(parents=True, exist_ok=True)
+session_store.attachments_dir.mkdir(parents=True, exist_ok=True)
+
 # Legacy in-memory cache preserved for standalone /api/audit -> /api/evaluate-task callers
 AUDIT_SESSIONS: dict[str, AuditResponse] = {}
 
