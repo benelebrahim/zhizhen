@@ -25,6 +25,16 @@ export const messages = {
   // Top Header & Navigation
   brandRecruiter: ["职真 ZhiZhen", "ZhiZhen"],
   portalBadgeRecruiter: ["企业招聘核验工作台", "Recruiter Verification Workbench"],
+  heroHeading: ["招聘真实性核验与实战测评", "Hiring Authenticity & Practical Verification"],
+  heroSubheading: [
+    "逐句溯源简历声明、生成 5 分钟岗位实战题并留存全程防作弊审计报告",
+    "Audit résumé claims verbatim, run 5-minute work samples, and review full integrity telemetry",
+  ],
+  kpiTotal: ["全部候选人", "Total Candidates"],
+  kpiAudited: ["已完成简历核验", "Resume Audited"],
+  kpiActive: ["待测 / 测评中", "Published / Active"],
+  kpiCompleted: ["已完成终审报告", "Reports Ready"],
+  backToAllCandidates: ["返回候选人列表", "All Candidates"],
   brandCandidate: ["职真测评", "ZhiZhen Assessment"],
   portalBadgeCandidate: ["候选人在线测评室", "Candidate Assessment Room"],
   roleHeaderPrefix: ["应聘岗位：", "Role: "],

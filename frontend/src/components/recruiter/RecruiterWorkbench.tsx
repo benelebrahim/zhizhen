@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowLeft,
+  ChevronRight,
   ClipboardCheck,
   FileSearch,
   FileText,
@@ -16,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import PortalHeader from "@/components/PortalHeader";
+import ScoreRing from "@/components/ScoreRing";
 import NewCandidateDrawer from "@/components/recruiter/NewCandidateDrawer";
 import EvidenceAuditTab from "@/components/recruiter/EvidenceAuditTab";
 import WorkSampleStudioTab from "@/components/recruiter/WorkSampleStudioTab";
@@ -35,6 +38,37 @@ import type {
 } from "@/types/api";
 
 type RecruiterTab = "audit" | "studio" | "report";
+
+function getInitials(name: string): string {
+  const clean = (name || "").trim();
+  if (!clean) return "?";
+  const parts = clean.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase();
+}
+
+const AVATAR_TONES = [
+  "bg-blue-50 text-[#2554D6] border-blue-200/80 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70",
+  "bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70",
+  "bg-teal-50 text-teal-700 border-teal-200/80 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/70",
+  "bg-slate-100 text-slate-700 border-slate-200/90 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700",
+];
+
+function getAvatarTone(seed: string): string {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return AVATAR_TONES[hash % AVATAR_TONES.length];
+}
+
+function scoreBarColor(score: number): string {
+  if (score >= 75) return "bg-emerald-500";
+  if (score >= 50) return "bg-amber-500";
+  return "bg-red-500";
+}
 
 interface RecruiterWorkbenchProps {
   activeSessionId?: string;
@@ -224,16 +258,57 @@ export default function RecruiterWorkbench({
   };
 
 
+  const auditedCount = sessions.filter((s) => s.status === "audited").length;
+  const activeCount = sessions.filter(
+    (s) =>
+      s.status === "published" ||
+      s.status === "reading" ||
+      s.status === "answering" ||
+      s.status === "in_progress"
+  ).length;
+  const completedCount = sessions.filter((s) => s.status === "completed").length;
+
   return <div className="zp-app flex min-h-screen flex-col">
     <PortalHeader portal="recruiter" health={health} healthError={healthError} onSearch={activeSessionId ? undefined : setSessionSearch}/>
     <main className="zp-workbench print-full-width">
+      {!activeSessionId && (
+        <section className="zp-kpi-strip no-print" aria-label="Pipeline Overview">
+          <div className="zp-kpi-card">
+            <div className="zp-kpi-label"><Users className="h-4 w-4 text-[#426EFF]" aria-hidden="true"/><span>{t("kpiTotal")}</span></div>
+            <div className="zp-kpi-value">{sessions.length}</div>
+          </div>
+          <div className="zp-kpi-card">
+            <div className="zp-kpi-label"><FileSearch className="h-4 w-4 text-amber-500" aria-hidden="true"/><span>{t("kpiAudited")}</span></div>
+            <div className="zp-kpi-value">{auditedCount}</div>
+          </div>
+          <div className="zp-kpi-card">
+            <div className="zp-kpi-label"><Layers className="h-4 w-4 text-sky-500" aria-hidden="true"/><span>{t("kpiActive")}</span></div>
+            <div className="zp-kpi-value">{activeCount}</div>
+          </div>
+          <div className="zp-kpi-card">
+            <div className="zp-kpi-label"><ShieldCheck className="h-4 w-4 text-emerald-500" aria-hidden="true"/><span>{t("kpiCompleted")}</span></div>
+            <div className="zp-kpi-value">{completedCount}</div>
+          </div>
+        </section>
+      )}
       <div className="zp-list-toolbar no-print">
-        <div><h1>{t("sidebarListHeader")} <span>{t("sidebarCount",{count:sessions.length})}</span></h1></div>
+        <div className="flex items-center gap-3">
+          {activeSessionId && (
+            <Link href="/recruiter" className="zp-back-link">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true"/>
+              <span>{t("backToAllCandidates")}</span>
+            </Link>
+          )}
+          <h1>{t("sidebarListHeader")} <span>{t("sidebarCount",{count:sessions.length})}</span></h1>
+        </div>
         <div className="zp-toolbar-actions">
           <span className="zp-service-pill" title={t(healthError?"apiOfflineHint":health?.deepseek_configured?"apiConnectedHint":"apiMissingKeyHint")}>
+            <span className={`inline-block h-2 w-2 rounded-full ${healthError ? "bg-red-500" : health?.deepseek_configured ? "bg-emerald-500" : "bg-amber-500"}`} aria-hidden="true" />
             {t(healthError?"apiOffline":health?.deepseek_configured?"apiConnected":"apiMissingKey")}
           </span>
-          <button type="button" onClick={()=>setDrawerOpen(true)} className="zp-primary">{t("newCandidateAuditBtn")}</button>
+          <button type="button" onClick={()=>setDrawerOpen(true)} className="zp-primary">
+            <span>{t("newCandidateAuditBtn")}</span>
+          </button>
         </div>
       </div>
       {!activeSessionId ? <section className="zp-session-list">
@@ -242,17 +317,43 @@ export default function RecruiterWorkbench({
         : visibleSessions.length===0 ? <p className="zp-list-empty">{t(sessionSearch.trim() ? "noSearchResults" : "emptyListText")}</p>
         : <ul>{visibleSessions.map(item=>{
           const pill=STATUS_PILL_META[item.status]||STATUS_PILL_META.audited;
+          const authScore = Math.max(0, Math.min(100, Math.round(item.authenticity_score ?? 0)));
           return <li key={item.session_id}>
             <Link href={`/recruiter/${item.session_id}`} className="zp-session-row">
-              <div className="zp-session-identity">
-                <div className="zp-session-title"><strong><bdi>{item.candidate_name}</bdi></strong><span><bdi>{item.target_role}</bdi></span>
-                  {item.integrity_risk==="high_risk"&&<AlertTriangle aria-label={t("integrityRiskHigh")}/>}</div>
-                <p className="zp-session-meta"><span>{t("sessionIdLabel")}: <bdi>{item.session_id.slice(0,8).toUpperCase()}</bdi></span>
-                  <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(locale,{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}</time></p>
+              <div className="flex min-w-0 flex-1 items-start gap-4">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-xs font-semibold tracking-tight ${getAvatarTone(item.candidate_name)}`} aria-hidden="true">
+                  {getInitials(item.candidate_name)}
+                </div>
+                <div className="zp-session-identity">
+                  <div className="zp-session-title">
+                    <strong><bdi>{item.candidate_name}</bdi></strong>
+                    <span><bdi>{item.target_role}</bdi></span>
+                    {item.integrity_risk==="high_risk"&&<AlertTriangle aria-label={t("integrityRiskHigh")}/>}
+                  </div>
+                  <p className="zp-session-meta">
+                    <span className="font-mono">{t("sessionIdLabel")}: <bdi>{item.session_id.slice(0,8).toUpperCase()}</bdi></span>
+                    <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(locale,{month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}</time>
+                  </p>
+                </div>
               </div>
-              <div className="zp-session-state"><span className={`zp-status ${pill.cls}`}>{t(pill.key)}</span>
-                <div><span>{t("authenticityShort",{score:item.authenticity_score})}</span>
-                {item.combined_trust_score!=null&&<span>{t("trustScoreShort",{score:item.combined_trust_score})}</span>}</div>
+              <div className="zp-session-state">
+                <div className="flex items-center gap-3">
+                  <div className="zp-inline-meter">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="text-[#64748B] dark:text-[#94A3B8]">{t("authenticityShort",{score:authScore})}</span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-24 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                      <div className={`h-full rounded-full ${scoreBarColor(authScore)}`} style={{width:`${authScore}%`}} />
+                    </div>
+                  </div>
+                  {item.combined_trust_score!=null && (
+                    <div className="flex items-center gap-1.5" title={t("trustScoreShort",{score:item.combined_trust_score})}>
+                      <ScoreRing score={item.combined_trust_score} size={36} strokeWidth={3.5} />
+                    </div>
+                  )}
+                  <span className={`zp-status ${pill.cls}`}>{t(pill.key)}</span>
+                  <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+                </div>
               </div>
             </Link>
           </li>;
@@ -271,50 +372,64 @@ export default function RecruiterWorkbench({
           ) : (
             <div className="mx-auto max-w-[1380px] space-y-4">
               {/* Active Candidate Top Bar & 3-Tab Switcher (Hidden in Print) */}
-              <div className="no-print rounded-lg border border-[#E5E7EB] bg-white px-5 pt-4 dark:border-[#2A333E] dark:bg-[#1A2027]">
-                <div className="flex flex-wrap items-start justify-between gap-3 pb-3.5">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <h1 className="text-lg font-bold text-[#1F2937] dark:text-[#F3F4F6]">
-                        <bdi>{activeSession.candidate_name}</bdi>
-                      </h1>
-                      <span
-                        className={`rounded border px-2 py-0.5 text-xs font-semibold ${
-                          (
-                            STATUS_PILL_META[activeSession.status] ||
-                            STATUS_PILL_META.audited
-                          ).cls
-                        }`}
-                      >
-                        {t(
-                          (
-                            STATUS_PILL_META[activeSession.status] ||
-                            STATUS_PILL_META.audited
-                          ).key
-                        )}
-                      </span>
+              <div className="zp-session-heading no-print rounded-xl border border-[#E2E8F0] bg-white px-6 pt-5 dark:border-[#263348] dark:bg-[#111827]">
+                <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border text-sm font-semibold ${getAvatarTone(activeSession.candidate_name)}`} aria-hidden="true">
+                      {getInitials(activeSession.candidate_name)}
                     </div>
-                    <p className="mt-1 text-xs text-[#6B7280] dark:text-[#9AA5B1]">
-                      {t("targetRoleLabel")}:{" "}
-                      <span className="font-medium text-[#1F2937] dark:text-[#F3F4F6]">
-                        <bdi>{activeSession.target_role}</bdi>
-                      </span>{" "}
-                      · {t("sessionIdLabel")}:{" "}
-                      <span className="font-mono">
-                        {activeSession.session_id.slice(0, 8).toUpperCase()}
-                      </span>
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h1 className="text-lg font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                          <bdi>{activeSession.candidate_name}</bdi>
+                        </h1>
+                        <span
+                          className={`rounded-md border px-2.5 py-0.5 text-xs font-medium ${
+                            (
+                              STATUS_PILL_META[activeSession.status] ||
+                              STATUS_PILL_META.audited
+                            ).cls
+                          }`}
+                        >
+                          {t(
+                            (
+                              STATUS_PILL_META[activeSession.status] ||
+                              STATUS_PILL_META.audited
+                            ).key
+                          )}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                        {t("targetRoleLabel")}:{" "}
+                        <span className="font-medium text-[#1E293B] dark:text-[#E2E8F0]">
+                          <bdi>{activeSession.target_role}</bdi>
+                        </span>{" "}
+                        · {t("sessionIdLabel")}:{" "}
+                        <span className="font-mono">
+                          {activeSession.session_id.slice(0, 8).toUpperCase()}
+                        </span>
+                        {" · "}
+                        {new Date(activeSession.created_at).toLocaleString(locale, {
+                          year: "numeric",
+                          month: "2-digit",
+                          day: "2-digit",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="text-xs text-[#9CA3AF]">
-                    {t("createdTimeLabel")}:{" "}
-                    {new Date(activeSession.created_at).toLocaleString(locale, {
-                      year: "numeric",
-                      month: "2-digit",
-                      day: "2-digit",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                  <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50/80 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900/70">
+                      <ScoreRing score={activeSession.audit_result.authenticity_score} size={40} strokeWidth={4} />
+                      <div className="text-xs leading-tight">
+                        <div className="text-[#64748B] dark:text-[#94A3B8]">{t("authenticityScoreLabel")}</div>
+                        <div className="mt-0.5 font-semibold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums">
+                          {activeSession.audit_result.authenticity_score} / 100
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -338,22 +453,23 @@ export default function RecruiterWorkbench({
                         role="tab"
                         aria-selected={isCurrent}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`inline-flex h-10 items-center gap-2 border-b-2 px-4 text-xs font-semibold transition-colors ${
+                        className={`inline-flex h-11 items-center gap-2.5 border-b-2 px-4 text-sm font-medium transition-colors ${
                           isCurrent
-                            ? "border-[#426EFF] bg-[#EFF3FF]/70 text-[#426EFF] dark:border-[#426EFF] dark:bg-[#1A2027]/50 dark:text-[#426EFF]"
-                            : "border-transparent text-[#6B7280] hover:text-[#1F2937] dark:text-[#9AA5B1] dark:hover:text-[#F3F4F6]"
+                            ? "border-[#3461FF] bg-[#EEF3FF]/70 text-[#254DE0] dark:border-[#4C77FF] dark:bg-[#172544]/60 dark:text-[#93B4FF]"
+                            : "border-transparent text-[#475569] hover:text-[#0F172A] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
                         }`}
                       >
                         <span
-                          className={`flex h-4 w-4 items-center justify-center rounded-full text-xs ${
+                          aria-hidden="true"
+                          className={`zp-step-badge ${
                             isCurrent
-                              ? "bg-[#426EFF] text-white"
-                              : "bg-[#F4F6F9] text-[#6B7280] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
+                              ? "bg-[#3461FF] text-white dark:bg-[#4C77FF]"
+                              : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                           }`}
                         >
                           {tab.step}
                         </span>
-                        <span>{tab.label}</span>
+                        <span className="leading-none">{tab.label}</span>
                       </button>
                     );
                   })}

@@ -26,6 +26,7 @@ import {
   XCircle,
 } from "lucide-react";
 import ZhiZhenLogo from "@/components/ZhiZhenLogo";
+import ScoreRing from "@/components/ScoreRing";
 import { getRecruiterRecordingUrl } from "@/lib/api";
 import { localizeSystemDetail, localizeTranscriptLine, useLanguage, type Translator } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/messages";
@@ -546,42 +547,51 @@ export default function FinalHiringReportTab({
           </div>
         </div>
 
-        {/* 3-Column Score Matrix */}
+        {/* 3-Column Score Matrix with Custom SVG Gauges */}
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3 print:grid-cols-3 print:gap-2.5">
-          <div className="print-surface-subtle rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#263145] dark:bg-[#0B0F17]">
-            <p className="print-text-muted text-[13.5px] font-medium text-slate-600 dark:text-slate-400">
-              {t("scoreResumeWeight")}
-            </p>
-            <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
-              {session.audit_result.authenticity_score}
-              <span className="ml-1.5 text-sm font-normal text-slate-400">
-                {t("outOf100")}
-              </span>
-            </p>
+          <div className="print-surface-subtle flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#263348] dark:bg-[#0D131F]">
+            <div className="min-w-0">
+              <p className="print-text-muted text-[13px] font-medium text-slate-600 dark:text-slate-400">
+                {t("scoreResumeWeight")}
+              </p>
+              <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
+                {session.audit_result.authenticity_score}
+                <span className="ml-1.5 text-sm font-normal text-slate-400">
+                  {t("outOf100")}
+                </span>
+              </p>
+            </div>
+            <ScoreRing score={session.audit_result.authenticity_score} size={58} strokeWidth={5} />
           </div>
 
-          <div className="print-surface-subtle rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#263145] dark:bg-[#0B0F17]">
-            <p className="print-text-muted text-[13.5px] font-medium text-slate-600 dark:text-slate-400">
-              {t("scoreTaskWeight")}
-            </p>
-            <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
-              {evaluation.task_score}
-              <span className="ml-1.5 text-sm font-normal text-slate-400">
-                {t("outOf100")}
-              </span>
-            </p>
+          <div className="print-surface-subtle flex items-center justify-between gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 dark:border-[#263348] dark:bg-[#0D131F]">
+            <div className="min-w-0">
+              <p className="print-text-muted text-[13px] font-medium text-slate-600 dark:text-slate-400">
+                {t("scoreTaskWeight")}
+              </p>
+              <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
+                {evaluation.task_score}
+                <span className="ml-1.5 text-sm font-normal text-slate-400">
+                  {t("outOf100")}
+                </span>
+              </p>
+            </div>
+            <ScoreRing score={evaluation.task_score} size={58} strokeWidth={5} />
           </div>
 
-          <div className="print-surface-subtle rounded-xl border border-[#BBD2FF] bg-[#EFF4FF]/80 p-4 dark:border-[#2B436E] dark:bg-[#16243D]/70">
-            <p className="print-text-muted text-[13.5px] font-semibold text-[#426EFF] dark:text-[#60A5FA]">
-              {t("scoreCombinedTrust")}
-            </p>
-            <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-[#426EFF] dark:text-[#60A5FA]">
-              {evaluation.combined_trust_score}
-              <span className="ml-1.5 text-sm font-normal opacity-80">
-                {t("outOf100")}
-              </span>
-            </p>
+          <div className="print-surface-subtle flex items-center justify-between gap-4 rounded-xl border border-[#BBD2FF] bg-[#EFF4FF]/85 p-4 dark:border-[#2B436E] dark:bg-[#14223D]/80">
+            <div className="min-w-0">
+              <p className="print-text-muted text-[13px] font-semibold text-[#2B54D6] dark:text-[#93B4FF]">
+                {t("scoreCombinedTrust")}
+              </p>
+              <p className="print-text-dark mt-2 text-[28px] font-bold leading-none tabular-nums text-[#2B54D6] dark:text-[#93B4FF]">
+                {evaluation.combined_trust_score}
+                <span className="ml-1.5 text-sm font-normal opacity-80">
+                  {t("outOf100")}
+                </span>
+              </p>
+            </div>
+            <ScoreRing score={evaluation.combined_trust_score} size={60} strokeWidth={5} tone="brand" />
           </div>
         </div>
       </section>

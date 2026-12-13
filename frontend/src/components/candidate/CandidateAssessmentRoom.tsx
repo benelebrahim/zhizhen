@@ -1769,7 +1769,7 @@ export default function CandidateAssessmentRoom({
                 type="button"
                 disabled={isStartingAnswer || isSubmitting || isSwitchingSample}
                 onClick={() => setShowSwitchConfirm(true)}
-                className="inline-flex h-10 items-center gap-1 rounded-[6px] border border-[#E5E7EB] bg-white px-2.5 text-xs font-medium text-[#6B7280] transition-colors hover:bg-[#F4F6F9] hover:text-[#1F2937] disabled:opacity-50 dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1] dark:hover:text-[#F3F4F6]"
+                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#475569] transition-colors hover:bg-[#F6F8FC] hover:text-[#0F172A] disabled:opacity-50 dark:border-[#263348] dark:bg-[#111827] dark:text-[#94A3B8] dark:hover:text-[#F8FAFC]"
               >
                 <SkipForward className="h-3.5 w-3.5 shrink-0" />
                 <span className="hidden sm:inline">
@@ -1788,7 +1788,7 @@ export default function CandidateAssessmentRoom({
                 type="button"
                 disabled={isStartingAnswer || isSwitchingSample}
                 onClick={() => void handleStartAnsweringPhase(false)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-[6px] bg-[#426EFF] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9] disabled:opacity-60"
+                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#3461FF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#254DE0] disabled:opacity-60"
               >
                 {isStartingAnswer ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1804,7 +1804,7 @@ export default function CandidateAssessmentRoom({
                 type="button"
                 disabled={isSubmitting || isSwitchingSample}
                 onClick={() => void executeFinalSubmit(false)}
-                className="inline-flex h-10 items-center gap-1.5 rounded-[6px] bg-[#426EFF] px-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#3158D9] disabled:opacity-60"
+                className="inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#3461FF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#254DE0] disabled:opacity-60"
               >
                 {isSubmitting ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1820,51 +1820,6 @@ export default function CandidateAssessmentRoom({
                 </span>
               </button>
             )}
-
-            {/* Strict Bilingual Toggle (中文 / EN) */}
-            <div
-              role="group"
-              aria-label={t("langSwitchAria")}
-              className="inline-flex h-8 items-center rounded-[6px] border border-[#E5E7EB] bg-[#F4F6F9] p-0.5 text-xs  dark:border-[#2A333E] dark:bg-[#0F141A]"
-            >
-              <button
-                type="button"
-                aria-pressed={language === "zh"}
-                onClick={() => setLanguage("zh")}
-                className={`h-full rounded-[4px] px-2 font-medium ${
-                  language === "zh"
-                    ? "bg-[#426EFF] text-white"
-                    : "text-[#6B7280] dark:text-[#9AA5B1]"
-                }`}
-              >
-                中文
-              </button>
-              <button
-                type="button"
-                aria-pressed={language === "en"}
-                onClick={() => setLanguage("en")}
-                className={`h-full rounded-[4px] px-2 font-medium ${
-                  language === "en"
-                    ? "bg-[#426EFF] text-white"
-                    : "text-[#6B7280] dark:text-[#9AA5B1]"
-                }`}
-              >
-                EN
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={t(theme === "light" ? "switchDark" : "switchLight")}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E5E7EB] bg-white text-[#6B7280] hover:bg-[#F4F6F9] dark:border-[#2A333E] dark:bg-[#1A2027] dark:text-[#9AA5B1]"
-            >
-              {theme === "light" ? (
-                <Moon className="h-4 w-4" />
-              ) : (
-                <Sun className="h-4 w-4" />
-              )}
-            </button>
           </div>
         </div>
 

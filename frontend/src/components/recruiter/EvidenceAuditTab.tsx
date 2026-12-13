@@ -11,6 +11,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
+import ScoreRing from "@/components/ScoreRing";
 import type { MessageKey } from "@/lib/messages";
 import type {
   ClaimCategory,
@@ -223,22 +224,25 @@ export default function EvidenceAuditTab({
   return <div className="zp-audit space-y-5">
     {/* Clean 4-Card Summary Row */}
     <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">
-        <div className="flex items-center justify-between text-[13.5px] font-medium text-slate-500 dark:text-slate-400">
-          <span>{t("authenticityScoreLabel")}</span>
+      <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263348] dark:bg-[#111827]">
+        <div className="min-w-0 flex-1">
+          <div className="text-[13px] font-medium text-slate-500 dark:text-slate-400">
+            <span>{t("authenticityScoreLabel")}</span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-1.5">
+            <span className="text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
+              {audit.authenticity_score}
+            </span>
+            <span className="text-sm text-slate-400">{t("outOf100")}</span>
+          </div>
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+            <div
+              className={`h-full rounded-full ${authScoreBarCls}`}
+              style={{ width: `${audit.authenticity_score}%` }}
+            />
+          </div>
         </div>
-        <div className="mt-2 flex items-baseline gap-1.5">
-          <span className="text-[28px] font-bold leading-none tabular-nums text-slate-900 dark:text-slate-50">
-            {audit.authenticity_score}
-          </span>
-          <span className="text-sm text-slate-400">{t("outOf100")}</span>
-        </div>
-        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-          <div
-            className={`h-full rounded-full ${authScoreBarCls}`}
-            style={{ width: `${audit.authenticity_score}%` }}
-          />
-        </div>
+        <ScoreRing score={audit.authenticity_score} size={56} strokeWidth={5} />
       </div>
 
       <div className="rounded-xl border border-slate-200/90 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] dark:border-[#263145] dark:bg-[#131924]">

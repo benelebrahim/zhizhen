@@ -43,13 +43,19 @@ export default function PortalHeader({portal, candidateRoleTitle, timerControls=
         <button type="button" className="zp-theme" onClick={toggleTheme} aria-label={t(theme==="light"?"switchDark":"switchLight")} title={t(theme==="light"?"switchDark":"switchLight")}>{theme==="light"?<Moon/>:<Sun/>}</button>
       </div>
     </div></div>
-    {showSearch && <div className="zp-search-region">
-      <form className="zp-search" role="search" onSubmit={e=>{e.preventDefault();onSearch?.(searchText);}}>
-        <Search aria-hidden="true"/><input value={searchText} onChange={e=>handleSearchChange(e.target.value)} aria-label={t("searchPlaceholder")} placeholder={t("searchPlaceholder")}/>
-        {searchText && <button type="button" className="zp-search-clear" onClick={handleClearSearch} aria-label={t("clearSearch")}><X aria-hidden="true"/>{t("clearSearch")}</button>}
-        <button type="submit">{t("searchButton")}</button>
-      </form>
-    </div>}
+    {showSearch && <div className="zp-hero-band"><div className="zp-hero-inner">
+      <div className="zp-hero-copy">
+        <h2 className="zp-hero-title">{t("heroHeading")}</h2>
+        <p className="zp-hero-sub">{t("heroSubheading")}</p>
+      </div>
+      <div className="zp-search-region">
+        <form className="zp-search" role="search" onSubmit={e=>{e.preventDefault();onSearch?.(searchText);}}>
+          <Search aria-hidden="true"/><input value={searchText} onChange={e=>handleSearchChange(e.target.value)} aria-label={t("searchPlaceholder")} placeholder={t("searchPlaceholder")}/>
+          {searchText && <button type="button" className="zp-search-clear" onClick={handleClearSearch} aria-label={t("clearSearch")}><X aria-hidden="true"/>{t("clearSearch")}</button>}
+          <button type="submit">{t("searchButton")}</button>
+        </form>
+      </div>
+    </div></div>}
     {portal==="candidate" && (candidateRoleTitle || timerControls) && <div className="zp-header-sub">
       {candidateRoleTitle && <p className="zp-header-role">{t("roleHeaderPrefix")}<bdi>{candidateRoleTitle}</bdi></p>}
       {timerControls && <div className="zp-header-timer">
