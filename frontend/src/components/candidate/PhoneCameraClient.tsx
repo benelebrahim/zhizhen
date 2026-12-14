@@ -6,6 +6,7 @@ import PortalHeader from "@/components/PortalHeader";
 import { useLanguage } from "@/lib/i18n";
 import {
   getPhoneCameraState,
+  postPhoneCameraAudio,
   postPhoneCameraFrame,
   postPhoneCameraSignal,
 } from "@/lib/api";
@@ -57,15 +58,26 @@ export default function PhoneCameraClient({
     }
     setStatus("connecting");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: "user",
-          width: { ideal: 640 },
-          height: { ideal: 360 },
-          frameRate: { ideal: 15, max: 20 },
-        },
-        audio: false,
-      });
+      const videoConstraints = {
+        facingMode: "user",
+        width: { ideal: 640 },
+        height: { ideal: 360 },
+        frameRate: { ideal: 15, max: 20 },
+      } as const;
+      let stream: MediaStream;
+      try {
+        // Camera + microphone, so the recruiter recording has sound.
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: { echoCancellation: true, noiseSuppression: true },
+        });
+      } catch {
+        // Mic denied/absent must not block the camera.
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: false,
+        });
+      }
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -142,6 +154,51 @@ export default function PhoneCameraClient({
         };
         sendFrame();
         relayRef.current = window.setInterval(sendFrame, 200);
+        startAudioRelay();
+      };
+
+      // Relay-mode audio: capture mic PCM, downsample to 16kHz mono int16,
+      // post ~0.5s batches; desktop mixes them into the recording.
+      let audioStarted = false;
+      const startAudioRelay = () => {
+        if (audioStarted) return;
+        audioStarted = true;
+        const micStream = streamRef.current;
+        if (!micStream || micStream.getAudioTracks().length === 0) return;
+        try {
+          const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext })
+              .webkitAudioContext;
+          const ctx = new AudioCtx();
+          void ctx.resume().catch(() => undefined);
+          const source = ctx.createMediaStreamSource(micStream);
+          const processor = ctx.createScriptProcessor(4096, 1, 1);
+          const targetRate = 16000;
+          let pending: number[] = [];
+          processor.onaudioprocess = (event) => {
+            const input = event.inputBuffer.getChannelData(0);
+            const ratio = ctx.sampleRate / targetRate;
+            const outLen = Math.floor(input.length / ratio);
+            for (let i = 0; i < outLen; i++) {
+              const sample = input[Math.floor(i * ratio)] || 0;
+              pending.push(
+                Math.max(-32768, Math.min(32767, Math.round(sample * 32767)))
+              );
+            }
+            if (pending.length >= targetRate / 2) {
+              const batch = new Int16Array(pending);
+              pending = [];
+              void postPhoneCameraAudio(roomId, token, batch.buffer).catch(
+                () => undefined
+              );
+            }
+          };
+          source.connect(processor);
+          processor.connect(ctx.destination);
+        } catch {
+          // Audio relay is best-effort; video relay continues without it.
+        }
       };
 
       let answered = false;

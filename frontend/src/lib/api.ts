@@ -589,3 +589,36 @@ export async function getPhoneCameraFrame(
   }
   return { blob: await res.blob(), frameAt: Number(res.headers.get("X-Frame-At") || 0) };
 }
+
+export async function postPhoneCameraAudio(
+  roomId: string,
+  token: string,
+  pcm: ArrayBuffer
+): Promise<void> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/phone-camera/${encodeURIComponent(roomId)}/audio?token=${encodeURIComponent(token)}`,
+    { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: pcm }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+}
+
+export async function getPhoneCameraAudio(
+  roomId: string,
+  token: string,
+  since: number
+): Promise<{ pcm: ArrayBuffer; seq: number } | null> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/phone-camera/${encodeURIComponent(roomId)}/audio?token=${encodeURIComponent(token)}&since=${since}`,
+    { cache: "no-store" }
+  );
+  if (res.status === 204) return null;
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return {
+    pcm: await res.arrayBuffer(),
+    seq: Number(res.headers.get("X-Audio-Seq") || since),
+  };
+}

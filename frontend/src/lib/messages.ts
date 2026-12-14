@@ -537,7 +537,7 @@ export const messages = {
     "请在计时开始前授权浏览器调用摄像头并确认实时预览画面清晰，就绪后即可进入测评。",
     "Enable your camera and confirm your preview is clear before any timer starts.",
   ],
-  enableCameraBtn: ["开启摄像头检测", "Enable Camera"],
+  enableCameraBtn: ["开启摄像头与麦克风", "Enable Camera & Microphone"],
   enablingCameraBtn: ["正在检测摄像头…", "Checking Camera…"],
   retryCameraBtn: ["重新检测摄像头", "Retry Camera"],
   cameraReadyBadge: ["摄像头已就绪", "Camera Ready"],

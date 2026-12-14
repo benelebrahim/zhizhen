@@ -96,7 +96,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["X-Frame-At"],
+    expose_headers=["X-Frame-At", "X-Audio-Seq"],
 )
 
 # Railway mounts an initially empty volume at /app/backend/data, which hides
@@ -802,6 +802,8 @@ async def create_phone_camera_room(session_id: str) -> dict:
         "mode": "webrtc",
         "frame": None,
         "frame_at": 0.0,
+        "audio_chunks": [],  # list[(seq, pcm_bytes)] 16kHz mono int16
+        "audio_seq": 0,
     }
     return {"room_id": room_id, "token": token, "expires_in_sec": PHONE_CAMERA_ROOM_TTL_SEC}
 
@@ -880,6 +882,46 @@ async def get_phone_camera_frame(
         content=frame,
         media_type="image/jpeg",
         headers={"Cache-Control": "no-store", "X-Frame-At": str(room.get("frame_at", 0.0))},
+    )
+
+
+# Audio relay (same fallback path as frames): the phone posts raw 16kHz mono
+# int16 PCM batches; the computer polls new batches and mixes them into the
+# recording stream so the saved video has sound even without WebRTC.
+@app.post("/api/phone-camera/{room_id}/audio")
+async def post_phone_camera_audio(
+    room_id: str,
+    request: Request,
+    token: str = Query(default=""),
+) -> dict:
+    room = _require_phone_camera_room(room_id, token)
+    body = await request.body()
+    if not body or len(body) > 256_000:
+        raise HTTPException(status_code=400, detail="Invalid audio chunk.")
+    room["audio_seq"] = room.get("audio_seq", 0) + 1
+    chunks = room.setdefault("audio_chunks", [])
+    chunks.append((room["audio_seq"], body))
+    del chunks[:-40]
+    return {"ok": True, "seq": room["audio_seq"]}
+
+
+@app.get("/api/phone-camera/{room_id}/audio")
+async def get_phone_camera_audio(
+    room_id: str,
+    token: str = Query(default=""),
+    since: int = Query(default=0),
+) -> Response:
+    room = _require_phone_camera_room(room_id, token)
+    fresh = [data for seq, data in room.get("audio_chunks", []) if seq > since]
+    if not fresh:
+        return Response(status_code=204)
+    return Response(
+        content=b"".join(fresh),
+        media_type="application/octet-stream",
+        headers={
+            "Cache-Control": "no-store",
+            "X-Audio-Seq": str(room.get("audio_seq", 0)),
+        },
     )
 
 

@@ -65,6 +65,7 @@ import {
   startCandidateAnswering,
   submitCandidateAssessment,
   uploadCandidateRecording,
+  getPhoneCameraAudio,
 } from "@/lib/api";
 import type {
   AttachmentKind,
@@ -343,6 +344,8 @@ function isHighSeverityCandidateEvent(evType: TelemetryEventType): boolean {
 }
 
 const PREFERRED_RECORDING_MIME_TYPES = [
+  "video/webm;codecs=vp9,opus",
+  "video/webm;codecs=vp8,opus",
   "video/webm;codecs=vp9",
   "video/webm;codecs=vp8",
   "video/webm",
@@ -697,6 +700,7 @@ export default function CandidateAssessmentRoom({
       recorder = new MediaRecorder(stream, {
         mimeType: chosenMime,
         videoBitsPerSecond: 300_000,
+        audioBitsPerSecond: 64_000,
       });
     } catch {
       try {
@@ -807,14 +811,39 @@ export default function CandidateAssessmentRoom({
 
     setCameraStatus("checking");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 640 },
-          height: { ideal: 360 },
-          frameRate: { ideal: 15, max: 20 },
-        },
-        audio: false,
-      });
+      const videoConstraints = {
+        width: { ideal: 640 },
+        height: { ideal: 360 },
+        frameRate: { ideal: 15, max: 20 },
+      };
+      let stream: MediaStream;
+      try {
+        // Camera + microphone, so the recruiter recording has sound.
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: videoConstraints,
+          audio: { echoCancellation: true, noiseSuppression: true },
+        });
+      } catch (micErr) {
+        const micErrName =
+          micErr instanceof DOMException || micErr instanceof Error
+            ? micErr.name
+            : "";
+        if (micErrName === "NotFoundError" || micErrName === "OverconstrainedError") {
+          // No microphone: fall back to camera only. A denied camera
+          // permission is rethrown so the existing error + QR logic runs.
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraints,
+            audio: false,
+          });
+        } else {
+          // Permission denied could be mic-only; try camera alone, and if
+          // that also fails the outer catch reports the camera error.
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: videoConstraints,
+            audio: false,
+          });
+        }
+      }
 
       // Replace any previous stream cleanly
       if (cameraStreamRef.current && cameraStreamRef.current !== stream) {
@@ -894,6 +923,7 @@ export default function CandidateAssessmentRoom({
       });
       phonePcRef.current = pc;
       pc.addTransceiver("video", { direction: "recvonly" });
+      pc.addTransceiver("audio", { direction: "recvonly" });
       pc.ontrack = (event) => {
         const stream = event.streams[0] ?? new MediaStream([event.track]);
         const markReady = () => {
@@ -905,6 +935,13 @@ export default function CandidateAssessmentRoom({
         };
         // ontrack fires before media actually flows; only mark the camera
         // ready once frames arrive (track unmutes).
+        if (event.track.kind !== "video") {
+          // Audio track: make sure it is part of the recorded stream.
+          if (cameraStreamRef.current && !cameraStreamRef.current.getAudioTracks().includes(event.track)) {
+            cameraStreamRef.current.addTrack(event.track);
+          }
+          return;
+        }
         if (!event.track.muted) {
           markReady();
         } else {
@@ -941,7 +978,54 @@ export default function CandidateAssessmentRoom({
         }
         ctx.fillStyle = "#0f172a";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        const stream = canvas.captureStream(10);
+        const canvasStream = canvas.captureStream(10);
+        // Mix relayed phone-mic PCM into the recording stream (not speakers).
+        let stream: MediaStream = canvasStream;
+        let audioCtx: AudioContext | null = null;
+        let audioDest: MediaStreamAudioDestinationNode | null = null;
+        let nextAudioAt = 0;
+        let audioSeq = 0;
+        try {
+          const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext })
+              .webkitAudioContext;
+          audioCtx = new AudioCtx();
+          void audioCtx.resume().catch(() => undefined);
+          audioDest = audioCtx.createMediaStreamDestination();
+          stream = new MediaStream([
+            ...canvasStream.getVideoTracks(),
+            ...audioDest.stream.getAudioTracks(),
+          ]);
+        } catch {
+          audioCtx = null;
+        }
+        const pullAudio = async () => {
+          if (!audioCtx || !audioDest) return;
+          try {
+            const chunk = await getPhoneCameraAudio(
+              room.room_id,
+              room.token,
+              audioSeq
+            );
+            if (!chunk) return;
+            audioSeq = chunk.seq;
+            const pcm = new Int16Array(chunk.pcm);
+            if (pcm.length === 0) return;
+            const buffer = audioCtx.createBuffer(1, pcm.length, 16000);
+            const channel = buffer.getChannelData(0);
+            for (let i = 0; i < pcm.length; i++) channel[i] = pcm[i] / 32768;
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+            source.connect(audioDest);
+            const startAt = Math.max(audioCtx.currentTime + 0.05, nextAudioAt);
+            source.start(startAt);
+            nextAudioAt = startAt + buffer.duration;
+          } catch {
+            // Keep polling; audio is best-effort.
+          }
+        };
+        window.setInterval(() => void pullAudio(), 500);
         let ready = false;
         let lastFrameAt = -1;
         let lastFreshAt = Date.now();
