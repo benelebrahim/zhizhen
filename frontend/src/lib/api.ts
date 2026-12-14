@@ -510,6 +510,7 @@ export interface PhoneCameraState {
   answer: RTCSessionDescriptionInit | null;
   ice_desktop: RTCIceCandidateInit[];
   ice_phone: RTCIceCandidateInit[];
+  mode: "webrtc" | "relay";
 }
 
 export async function createPhoneCameraRoom(
@@ -544,6 +545,7 @@ export async function postPhoneCameraSignal(
   payload:
     | { kind: "offer" | "answer"; sdp: RTCSessionDescriptionInit }
     | { kind: "ice"; role: "desktop" | "phone"; candidate: RTCIceCandidateInit }
+    | { kind: "mode"; mode: "webrtc" | "relay" }
 ): Promise<void> {
   const res = await fetch(
     `${API_BASE_URL}/api/phone-camera/${encodeURIComponent(roomId)}/signal?token=${encodeURIComponent(token)}`,
@@ -556,4 +558,33 @@ export async function postPhoneCameraSignal(
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res));
   }
+}
+
+export async function postPhoneCameraFrame(
+  roomId: string,
+  token: string,
+  frame: Blob
+): Promise<void> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/phone-camera/${encodeURIComponent(roomId)}/frame?token=${encodeURIComponent(token)}`,
+    { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: frame }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+}
+
+export async function getPhoneCameraFrame(
+  roomId: string,
+  token: string
+): Promise<Blob | null> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/phone-camera/${encodeURIComponent(roomId)}/frame?token=${encodeURIComponent(token)}`,
+    { cache: "no-store" }
+  );
+  if (res.status === 204) return null;
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.blob();
 }

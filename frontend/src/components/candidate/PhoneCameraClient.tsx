@@ -4,7 +4,11 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, CheckCircle2, Loader2, VideoOff } from "@/components/Icons";
 import PortalHeader from "@/components/PortalHeader";
 import { useLanguage } from "@/lib/i18n";
-import { getPhoneCameraState, postPhoneCameraSignal } from "@/lib/api";
+import {
+  getPhoneCameraState,
+  postPhoneCameraFrame,
+  postPhoneCameraSignal,
+} from "@/lib/api";
 
 // Phone side of the QR phone-as-camera fallback: the candidate scans the QR
 // code shown on a computer with no detected camera, lands here, and this
@@ -24,11 +28,16 @@ export default function PhoneCameraClient({
   const streamRef = useRef<MediaStream | null>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const pollRef = useRef<number | null>(null);
+  const relayRef = useRef<number | null>(null);
 
   const cleanup = useCallback(() => {
     if (pollRef.current !== null) {
       window.clearInterval(pollRef.current);
       pollRef.current = null;
+    }
+    if (relayRef.current !== null) {
+      window.clearInterval(relayRef.current);
+      relayRef.current = null;
     }
     pcRef.current?.close();
     pcRef.current = null;
@@ -105,11 +114,42 @@ export default function PhoneCameraClient({
         }
       };
 
+      // Frame-relay fallback: desktop switches the room to relay mode when
+      // WebRTC cannot connect; then we post JPEG frames through the backend.
+      let relayStarted = false;
+      const startRelay = () => {
+        if (relayStarted) return;
+        relayStarted = true;
+        const canvas = document.createElement("canvas");
+        canvas.width = 640;
+        canvas.height = 360;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return;
+        const sendFrame = () => {
+          const video = videoRef.current;
+          if (!video || video.readyState < 2) return;
+          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) return;
+              void postPhoneCameraFrame(roomId, token, blob)
+                .then(() => setStatus("live"))
+                .catch(() => undefined);
+            },
+            "image/jpeg",
+            0.6
+          );
+        };
+        sendFrame();
+        relayRef.current = window.setInterval(sendFrame, 200);
+      };
+
       let answered = false;
       let appliedIce = 0;
       const poll = async () => {
         try {
           const state = await getPhoneCameraState(roomId, token);
+          if (state.mode === "relay") startRelay();
           if (!answered && state.offer) {
             await pc.setRemoteDescription(state.offer);
             const answer = await pc.createAnswer();

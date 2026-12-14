@@ -15,7 +15,7 @@ import uuid
 
 from fastapi import Body, FastAPI, File, Form, HTTPException, Path, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from pydantic import ValidationError
 
 from backend.config import CORS_ORIGINS, is_deepseek_configured
@@ -797,6 +797,9 @@ async def create_phone_camera_room(session_id: str) -> dict:
         "answer": None,
         "ice_desktop": [],
         "ice_phone": [],
+        "mode": "webrtc",
+        "frame": None,
+        "frame_at": 0.0,
     }
     return {"room_id": room_id, "token": token, "expires_in_sec": PHONE_CAMERA_ROOM_TTL_SEC}
 
@@ -809,6 +812,7 @@ async def get_phone_camera_state(room_id: str, token: str = Query(default="")) -
         "answer": room["answer"],
         "ice_desktop": room["ice_desktop"],
         "ice_phone": room["ice_phone"],
+        "mode": room.get("mode", "webrtc"),
     }
 
 
@@ -833,9 +837,48 @@ async def post_phone_camera_signal(
         bucket = room[f"ice_{role}"]
         if len(bucket) < 100:
             bucket.append(candidate)
+    elif kind == "mode":
+        mode = str(payload.get("mode") or "")
+        if mode not in ("webrtc", "relay"):
+            raise HTTPException(status_code=400, detail="Unknown mode.")
+        room["mode"] = mode
     else:
         raise HTTPException(status_code=400, detail="Unknown signal kind.")
     return {"ok": True}
+
+
+# Frame-relay fallback: when WebRTC cannot connect (Wi-Fi client isolation,
+# VPN, blocked UDP), the phone posts JPEG frames and the computer polls the
+# latest one. Lower frame rate than WebRTC, but works on any network.
+@app.post("/api/phone-camera/{room_id}/frame")
+async def post_phone_camera_frame(
+    room_id: str,
+    request: Request,
+    token: str = Query(default=""),
+) -> dict:
+    room = _require_phone_camera_room(room_id, token)
+    body = await request.body()
+    if not body or len(body) > 600_000:
+        raise HTTPException(status_code=400, detail="Invalid frame.")
+    room["frame"] = body
+    room["frame_at"] = time.time()
+    return {"ok": True}
+
+
+@app.get("/api/phone-camera/{room_id}/frame")
+async def get_phone_camera_frame(
+    room_id: str,
+    token: str = Query(default=""),
+) -> Response:
+    room = _require_phone_camera_room(room_id, token)
+    frame = room.get("frame")
+    if not frame or time.time() - room.get("frame_at", 0.0) > 10:
+        return Response(status_code=204)
+    return Response(
+        content=frame,
+        media_type="image/jpeg",
+        headers={"Cache-Control": "no-store"},
+    )
 
 
 # ============================================================================

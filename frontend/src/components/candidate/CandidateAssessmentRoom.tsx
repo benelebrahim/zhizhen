@@ -57,6 +57,7 @@ import {
   beginCandidateAssessment,
   createPhoneCameraRoom,
   fetchCandidateSession,
+  getPhoneCameraFrame,
   getPhoneCameraState,
   postPhoneCameraSignal,
   getCandidateAttachmentUrl,
@@ -598,6 +599,7 @@ export default function CandidateAssessmentRoom({
   >("idle");
   const phonePcRef = useRef<RTCPeerConnection | null>(null);
   const phonePollRef = useRef<number | null>(null);
+  const phoneRelayRef = useRef<number | null>(null);
 
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const lobbyVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -641,6 +643,10 @@ export default function CandidateAssessmentRoom({
     }
     phonePcRef.current?.close();
     phonePcRef.current = null;
+    if (phoneRelayRef.current !== null) {
+      window.clearInterval(phoneRelayRef.current);
+      phoneRelayRef.current = null;
+    }
     const stream = cameraStreamRef.current;
     if (stream) {
       stream.getTracks().forEach((track) => {
@@ -914,13 +920,62 @@ export default function CandidateAssessmentRoom({
           }).catch(() => undefined);
         }
       };
+      // Frame-relay fallback: if WebRTC cannot connect (Wi-Fi client
+      // isolation, VPN, blocked UDP), the phone posts JPEG frames through
+      // the backend and we turn them into a canvas stream here.
+      let relayStarted = false;
+      const startRelay = () => {
+        if (relayStarted || cameraStreamRef.current) return;
+        relayStarted = true;
+        void postPhoneCameraSignal(room.room_id, room.token, {
+          kind: "mode",
+          mode: "relay",
+        }).catch(() => undefined);
+        const canvas = document.createElement("canvas");
+        canvas.width = 640;
+        canvas.height = 360;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          setPhoneCameraStatus("failed");
+          return;
+        }
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const stream = canvas.captureStream(10);
+        let ready = false;
+        const pullFrame = async () => {
+          try {
+            const blob = await getPhoneCameraFrame(room.room_id, room.token);
+            if (!blob) return;
+            const bitmap = await createImageBitmap(blob);
+            ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close();
+            if (!ready) {
+              ready = true;
+              cameraStreamRef.current = stream;
+              setCameraStream(stream);
+              setCameraStatus("ready");
+              setCameraDisconnected(false);
+              setPhoneCameraStatus("connected");
+            }
+          } catch {
+            // Keep polling for the next frame.
+          }
+        };
+        phoneRelayRef.current = window.setInterval(
+          () => void pullFrame(),
+          200
+        );
+      };
       pc.onconnectionstatechange = () => {
         if (pc.connectionState === "failed") {
-          setPhoneCameraStatus((prev) =>
-            prev === "connected" ? prev : "failed"
-          );
+          startRelay();
         }
       };
+      // WebRTC gets 12 seconds after the phone answers; then relay.
+      window.setTimeout(() => {
+        if (!cameraStreamRef.current) startRelay();
+      }, 30000);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
       await postPhoneCameraSignal(room.room_id, room.token, {
@@ -936,6 +991,9 @@ export default function CandidateAssessmentRoom({
           if (!answered && state.answer) {
             await pc.setRemoteDescription(state.answer);
             answered = true;
+            window.setTimeout(() => {
+              if (!cameraStreamRef.current) startRelay();
+            }, 12000);
           }
           if (answered) {
             for (const candidate of state.ice_phone.slice(appliedIce)) {
