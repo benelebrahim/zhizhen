@@ -392,6 +392,7 @@ async def generate_session_work_samples(
         count=count,
         preserve_existing=preserve_existing,
         slot_indices=slot_indices,
+        custom_prompt=(payload.custom_prompt if payload else None),
     )
 
     saved = session_store.save_session(

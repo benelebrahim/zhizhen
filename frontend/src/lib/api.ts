@@ -179,6 +179,7 @@ export async function generateWorkSamples(
     lang?: SupportedLang;
     count?: number;
     preserve_existing?: boolean;
+    custom_prompt?: string;
   }
 ): Promise<GenerateWorkSamplesResponse> {
   const res = await fetch(

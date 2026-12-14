@@ -173,6 +173,15 @@ export const messages = {
   studioDesc: ["配置 1–3 道实战题，每题 2 分钟审题、5 分钟作答；审核采纳后发布。", "Configure 1–3 work samples: 2 minutes to read and 5 minutes to answer each. Approve before publishing."],
   generateCountLabel: ["生成题数", "Count"],
   generateCountOption: ["{count} 道题", "{count} sample(s)"],
+  customPromptLabel: ["给 AI 的出题要求（可选）", "Your prompt for the AI (optional)"],
+  customPromptPlaceholder: [
+    "描述你想要的实战题，例如：出一道处理客户投诉退款的题，考察沟通与同理心，难度中等，场景设在电商客服…",
+    "Describe the work sample you want, e.g. a customer refund complaint task testing communication and empathy, medium difficulty, e-commerce support setting…",
+  ],
+  customPromptHint: [
+    "填写后，AI 生成/重新生成时会以你的要求为主要方向（仍结合岗位 JD）。留空则按 JD 自动出题。",
+    "When filled, AI generation follows your prompt as the primary direction (still grounded in the JD). Leave empty to generate from the JD alone.",
+  ],
   generateAll3Btn: ["AI 生成 {count} 道实战题", "Generate {count} AI Work Sample(s)"],
   regenerateAll3Btn: ["重新生成全部 {count} 题", "Replace All ({count}) with AI"],
   generateMoreCountLabel: ["AI 追加", "Add with AI"],
