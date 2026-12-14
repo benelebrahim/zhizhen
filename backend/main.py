@@ -8,6 +8,8 @@ import mimetypes
 import os
 from pathlib import Path as FilePath
 import re
+import secrets
+import time
 from typing import Optional, Union
 import uuid
 
@@ -105,6 +107,33 @@ session_store.attachments_dir.mkdir(parents=True, exist_ok=True)
 
 # Legacy in-memory cache preserved for standalone /api/audit -> /api/evaluate-task callers
 AUDIT_SESSIONS: dict[str, AuditResponse] = {}
+
+# Phone-as-camera WebRTC signaling rooms (ephemeral, in-memory only).
+# A candidate whose computer has no camera scans a QR code with their phone;
+# the phone streams its camera to the assessment page over WebRTC. Only the
+# offer/answer/ICE handshake passes through here -- never video. Rooms expire
+# after one hour and require the random token embedded in the QR link.
+PHONE_CAMERA_ROOMS: dict[str, dict] = {}
+PHONE_CAMERA_ROOM_TTL_SEC = 3600
+
+
+def _prune_phone_camera_rooms() -> None:
+    now = time.time()
+    expired = [
+        room_id
+        for room_id, room in PHONE_CAMERA_ROOMS.items()
+        if now - room["created_at"] > PHONE_CAMERA_ROOM_TTL_SEC
+    ]
+    for room_id in expired:
+        PHONE_CAMERA_ROOMS.pop(room_id, None)
+
+
+def _require_phone_camera_room(room_id: str, token: str) -> dict:
+    _prune_phone_camera_rooms()
+    room = PHONE_CAMERA_ROOMS.get(room_id)
+    if room is None or not token or not secrets.compare_digest(room["token"], token):
+        raise HTTPException(status_code=404, detail="Phone camera link expired or invalid.")
+    return room
 
 LOCKED_STATUSES = ("published", "reading", "answering", "in_progress", "completed")
 
@@ -737,6 +766,76 @@ async def publish_session_work_samples(session_id: str) -> PublishSessionRespons
         status="published",
         total_samples=total_n,
     )
+
+
+
+# ============================================================================
+# Phone-as-Camera Signaling (QR fallback when no camera is detected)
+# ============================================================================
+
+
+@app.post("/api/sessions/{session_id}/phone-camera/rooms")
+async def create_phone_camera_room(session_id: str) -> dict:
+    session = _require_session(session_id)
+    if session.status not in ("published", "reading", "answering", "in_progress"):
+        raise HTTPException(
+            status_code=403,
+            detail=_err(
+                session.lang,
+                "该测评尚未开放。",
+                "This assessment is not yet open.",
+            ),
+        )
+    _prune_phone_camera_rooms()
+    room_id = uuid.uuid4().hex[:16]
+    token = secrets.token_urlsafe(24)
+    PHONE_CAMERA_ROOMS[room_id] = {
+        "session_id": session_id,
+        "token": token,
+        "created_at": time.time(),
+        "offer": None,
+        "answer": None,
+        "ice_desktop": [],
+        "ice_phone": [],
+    }
+    return {"room_id": room_id, "token": token, "expires_in_sec": PHONE_CAMERA_ROOM_TTL_SEC}
+
+
+@app.get("/api/phone-camera/{room_id}/state")
+async def get_phone_camera_state(room_id: str, token: str = Query(default="")) -> dict:
+    room = _require_phone_camera_room(room_id, token)
+    return {
+        "offer": room["offer"],
+        "answer": room["answer"],
+        "ice_desktop": room["ice_desktop"],
+        "ice_phone": room["ice_phone"],
+    }
+
+
+@app.post("/api/phone-camera/{room_id}/signal")
+async def post_phone_camera_signal(
+    room_id: str,
+    payload: dict = Body(...),
+    token: str = Query(default=""),
+) -> dict:
+    room = _require_phone_camera_room(room_id, token)
+    kind = str(payload.get("kind") or "")
+    if kind in ("offer", "answer"):
+        sdp = payload.get("sdp")
+        if not isinstance(sdp, dict) or len(json.dumps(sdp)) > 100_000:
+            raise HTTPException(status_code=400, detail="Invalid session description.")
+        room[kind] = sdp
+    elif kind == "ice":
+        role = str(payload.get("role") or "")
+        candidate = payload.get("candidate")
+        if role not in ("desktop", "phone") or not isinstance(candidate, dict):
+            raise HTTPException(status_code=400, detail="Invalid ICE candidate.")
+        bucket = room[f"ice_{role}"]
+        if len(bucket) < 100:
+            bucket.append(candidate)
+    else:
+        raise HTTPException(status_code=400, detail="Unknown signal kind.")
+    return {"ok": True}
 
 
 # ============================================================================

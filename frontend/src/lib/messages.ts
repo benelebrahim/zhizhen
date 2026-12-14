@@ -556,6 +556,34 @@ export const messages = {
     "摄像头初始化失败，请确认设备已连接且浏览器具备权限后重试。",
     "Unable to start camera. Please verify your webcam is connected and permitted, then retry.",
   ],
+  phoneCameraTitle: ["未检测到摄像头？用手机当摄像头", "No camera detected? Use your phone"],
+  phoneCameraDesc: [
+    "用手机扫描二维码，在手机上允许摄像头权限，手机画面会实时传到这台电脑。请确保手机和电脑连接同一 Wi-Fi，并把手机放在能拍到你的位置。",
+    "Scan the QR code with your phone and allow camera access there. Your phone video streams live to this computer. Keep both on the same Wi-Fi and prop the phone up facing you.",
+  ],
+  phoneCameraWaiting: ["等待手机连接…", "Waiting for your phone…"],
+  phoneCameraConnected: ["手机摄像头已连接", "Phone camera connected"],
+  phoneCameraFailed: [
+    "手机连接失败，请确认手机与电脑在同一 Wi-Fi 后重新生成二维码。",
+    "Phone connection failed. Check both devices are on the same Wi-Fi, then generate a new QR code.",
+  ],
+  phoneCameraRetryBtn: ["重新生成二维码", "Generate a new QR code"],
+  phonePageTitle: ["手机摄像头", "Phone Camera"],
+  phonePageDesc: [
+    "点击下方按钮并允许摄像头权限，你的手机将作为测评摄像头实时传输画面到电脑。请保持此页面打开、手机与电脑连接同一 Wi-Fi，并把手机放在能拍到你的位置。",
+    "Tap the button below and allow camera access. Your phone will stream live to the computer as the assessment camera. Keep this page open, stay on the same Wi-Fi as the computer, and prop the phone up facing you.",
+  ],
+  phonePageEnableBtn: ["开启手机摄像头", "Enable phone camera"],
+  phonePageConnecting: ["正在连接电脑…", "Connecting to the computer…"],
+  phonePageLive: ["已连接，正在传输画面。请回到电脑开始测评，不要关闭此页面。", "Connected and streaming. Go back to the computer to begin, and keep this page open."],
+  phonePageError: [
+    "连接失败或链接已过期。请回到电脑重新生成二维码后再扫码，并确认手机与电脑在同一 Wi-Fi。",
+    "Connection failed or the link expired. Generate a new QR code on the computer and scan again, and check both devices share the same Wi-Fi.",
+  ],
+  phonePageDenied: [
+    "摄像头权限被拒绝。请在浏览器设置中允许摄像头权限后重试。",
+    "Camera permission was denied. Allow camera access in your browser settings and try again.",
+  ],
   beginAssessmentBtn: ["开始进入测评", "Begin Assessment"],
   beginningAssessmentBtn: ["正在开启第 1 题…", "Opening Sample 1…"],
   uploadingAssessmentAndVideo: [

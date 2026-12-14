@@ -492,3 +492,68 @@ export function getCandidateAttachmentUrl(
   )}/candidate/attachments/${encodeURIComponent(attachmentId)}`;
   return download ? `${base}?download=1` : base;
 }
+
+// ---------------------------------------------------------------------------
+// Phone-as-camera signaling (QR fallback when no camera is detected).
+// Only the WebRTC offer/answer/ICE handshake goes through the backend;
+// the video itself flows directly between phone and computer.
+// ---------------------------------------------------------------------------
+
+export interface PhoneCameraRoom {
+  room_id: string;
+  token: string;
+  expires_in_sec: number;
+}
+
+export interface PhoneCameraState {
+  offer: RTCSessionDescriptionInit | null;
+  answer: RTCSessionDescriptionInit | null;
+  ice_desktop: RTCIceCandidateInit[];
+  ice_phone: RTCIceCandidateInit[];
+}
+
+export async function createPhoneCameraRoom(
+  sessionId: string
+): Promise<PhoneCameraRoom> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(sessionId)}/phone-camera/rooms`,
+    { method: "POST" }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function getPhoneCameraState(
+  roomId: string,
+  token: string
+): Promise<PhoneCameraState> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/phone-camera/${encodeURIComponent(roomId)}/state?token=${encodeURIComponent(token)}`
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function postPhoneCameraSignal(
+  roomId: string,
+  token: string,
+  payload:
+    | { kind: "offer" | "answer"; sdp: RTCSessionDescriptionInit }
+    | { kind: "ice"; role: "desktop" | "phone"; candidate: RTCIceCandidateInit }
+): Promise<void> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/phone-camera/${encodeURIComponent(roomId)}/signal?token=${encodeURIComponent(token)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+}
