@@ -943,20 +943,43 @@ export default function CandidateAssessmentRoom({
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         const stream = canvas.captureStream(10);
         let ready = false;
+        let lastFrameAt = -1;
+        let lastFreshAt = Date.now();
+        let staleReported = false;
         const pullFrame = async () => {
           try {
-            const blob = await getPhoneCameraFrame(room.room_id, room.token);
-            if (!blob) return;
-            const bitmap = await createImageBitmap(blob);
-            ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-            bitmap.close();
-            if (!ready) {
-              ready = true;
-              cameraStreamRef.current = stream;
-              setCameraStream(stream);
-              setCameraStatus("ready");
-              setCameraDisconnected(false);
-              setPhoneCameraStatus("connected");
+            const frame = await getPhoneCameraFrame(room.room_id, room.token);
+            if (frame && (frame.frameAt === 0 || frame.frameAt !== lastFrameAt)) {
+              lastFrameAt = frame.frameAt;
+              lastFreshAt = Date.now();
+              const bitmap = await createImageBitmap(frame.blob);
+              ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+              bitmap.close();
+              if (!ready) {
+                ready = true;
+                cameraStreamRef.current = stream;
+                setCameraStream(stream);
+                setCameraStatus("ready");
+                setPhoneCameraStatus("connected");
+              }
+              if (staleReported) {
+                staleReported = false;
+                setCameraDisconnected(false);
+              }
+            }
+            // Watchdog: phone closed/locked/tab switched stops the frames.
+            // Surface it like a camera disconnect so it reaches the
+            // recruiter's integrity report, instead of a frozen preview.
+            if (
+              ready &&
+              !staleReported &&
+              Date.now() - lastFreshAt > 5000
+            ) {
+              staleReported = true;
+              setCameraDisconnected(true);
+              proctoring.reportCameraDisconnected(
+                "Phone camera stopped sending frames (phone closed, locked, or tab switched)"
+              );
             }
           } catch {
             // Keep polling for the next frame.
@@ -1009,7 +1032,7 @@ export default function CandidateAssessmentRoom({
     } catch {
       setPhoneCameraStatus("failed");
     }
-  }, [sessionId]);
+  }, [sessionId, proctoring]);
 
   // Auto-open the QR room as soon as we know there is no local camera.
   useEffect(() => {
@@ -1814,7 +1837,7 @@ export default function CandidateAssessmentRoom({
                 <button
                   type="button"
                   onClick={() => void handleBeginFromLobby()}
-                  disabled={isBeginning || cameraStatus !== "ready"}
+                  disabled={isBeginning || cameraStatus !== "ready" || cameraDisconnected}
                   data-testid="begin-assessment-btn"
                   className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#426EFF] px-7 text-[15px] font-medium text-white shadow-sm transition-colors hover:bg-[#3158D9] disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                 >

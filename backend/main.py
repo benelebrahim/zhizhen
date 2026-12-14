@@ -96,6 +96,7 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Frame-At"],
 )
 
 # Railway mounts an initially empty volume at /app/backend/data, which hides
@@ -877,7 +878,7 @@ async def get_phone_camera_frame(
     return Response(
         content=frame,
         media_type="image/jpeg",
-        headers={"Cache-Control": "no-store"},
+        headers={"Cache-Control": "no-store", "X-Frame-At": str(room.get("frame_at", 0.0))},
     )
 
 

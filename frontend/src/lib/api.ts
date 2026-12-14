@@ -577,7 +577,7 @@ export async function postPhoneCameraFrame(
 export async function getPhoneCameraFrame(
   roomId: string,
   token: string
-): Promise<Blob | null> {
+): Promise<{ blob: Blob; frameAt: number } | null> {
   const res = await fetch(
     `${API_BASE_URL}/api/phone-camera/${encodeURIComponent(roomId)}/frame?token=${encodeURIComponent(token)}`,
     { cache: "no-store" }
@@ -586,5 +586,5 @@ export async function getPhoneCameraFrame(
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res));
   }
-  return res.blob();
+  return { blob: await res.blob(), frameAt: Number(res.headers.get("X-Frame-At") || 0) };
 }
