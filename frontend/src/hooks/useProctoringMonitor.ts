@@ -689,18 +689,10 @@ export function useProctoringMonitor({
     pushCandidateAlert,
   ]);
 
-  const handleProtectedContextMenu = useCallback(
-    (e: React.MouseEvent) => {
-      if (!enabledRef.current) return;
-      e.preventDefault();
-      const now = Date.now();
-      const sent = emitEvent("context_menu", { dedupeWindowMs: 400 });
-      if (sent) {
-        pushCandidateAlert("context_menu", now);
-      }
-    },
-    [emitEvent, pushCandidateAlert]
-  );
+  const handleProtectedContextMenu = useCallback((e: React.MouseEvent) => {
+    if (!enabledRef.current) return;
+    e.preventDefault();
+  }, []);
 
   const reportCameraDisconnected = useCallback(
     (reason?: string) => {

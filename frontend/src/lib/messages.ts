@@ -697,8 +697,8 @@ export const messages = {
     "Alert: Screenshot or print shortcut detected ({phase}). Screen capture attempts are logged for the hiring team.",
   ],
   alertBannerCopyPaste: [
-    "警告：复制/剪切/粘贴或右键操作已被拦截并记录（{phase}）。",
-    "Alert: Copy/Paste or blocked action intercepted and logged ({phase}).",
+    "警告：复制/剪切/粘贴操作已被拦截并记录（{phase}）。",
+    "Alert: Copy/Cut/Paste attempt intercepted and logged ({phase}).",
   ],
   alertBannerSplitScreen: [
     "警告：检测到分屏缩小窗口或受限操作，已被系统记录（{phase}）。",
