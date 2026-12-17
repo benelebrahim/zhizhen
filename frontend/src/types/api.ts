@@ -441,3 +441,13 @@ export interface CandidateSubmitResponse {
 export interface CandidateRecordingUploadResponse {
   uploaded: true;
 }
+
+export interface DeleteSessionResponse {
+  deleted: true;
+  session_id: string;
+}
+
+export interface ClearSessionsResponse {
+  cleared: true;
+  deleted_count: number;
+}

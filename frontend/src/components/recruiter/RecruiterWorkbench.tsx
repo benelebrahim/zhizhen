@@ -14,6 +14,7 @@ import {
   Loader2,
   Plus,
   ShieldCheck,
+  Trash2,
   Users,
 } from "@/components/Icons";
 import PortalHeader from "@/components/PortalHeader";
@@ -24,6 +25,8 @@ import FinalHiringReportTab from "@/components/recruiter/FinalHiringReportTab";
 import { localizeError, useLanguage } from "@/lib/i18n";
 import type { MessageKey } from "@/lib/messages";
 import {
+  clearAllSessions,
+  deleteSession,
   fetchHealth,
   fetchRecruiterSession,
   fetchSessions,
@@ -104,6 +107,9 @@ export default function RecruiterWorkbench({
   const [activeTab, setActiveTab] = useState<RecruiterTab>("audit");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [sessionSearch, setSessionSearch] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [isClearingAll, setIsClearingAll] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const visibleSessions = sessions.filter(item => `${item.candidate_name} ${item.target_role} ${item.session_id}`.toLocaleLowerCase().includes(sessionSearch.trim().toLocaleLowerCase()));
 
   useEffect(() => {
@@ -219,6 +225,41 @@ export default function RecruiterWorkbench({
     router.push(`/recruiter/${created.session_id}`);
   };
 
+  const handleDeleteSession = async (item: SessionSummary) => {
+    if (!window.confirm(t("deleteSessionConfirm", { name: item.candidate_name }))) {
+      return;
+    }
+    setActionError(null);
+    setDeletingId(item.session_id);
+    try {
+      await deleteSession(item.session_id);
+      setSessions((prev) => prev.filter((s) => s.session_id !== item.session_id));
+      void loadSessionList();
+    } catch (err) {
+      setActionError(localizeError(err instanceof Error ? err.message : "Failed to delete session", t));
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleClearAllSessions = async () => {
+    if (sessions.length === 0) return;
+    if (!window.confirm(t("clearAllSessionsConfirm", { count: sessions.length }))) {
+      return;
+    }
+    setActionError(null);
+    setIsClearingAll(true);
+    try {
+      await clearAllSessions();
+      setSessions([]);
+      setSessionSearch("");
+    } catch (err) {
+      setActionError(localizeError(err instanceof Error ? err.message : "Failed to clear sessions", t));
+    } finally {
+      setIsClearingAll(false);
+    }
+  };
+
 
   const auditedCount = sessions.filter((s) => s.status === "audited").length;
   const activeCount = sessions.filter(
@@ -270,11 +311,28 @@ export default function RecruiterWorkbench({
           )}</h1>
         </div>
         <div className="zp-toolbar-actions">
+          {!activeSessionId && sessions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => void handleClearAllSessions()}
+              disabled={isClearingAll || deletingId !== null}
+              className="zp-secondary zp-danger-secondary"
+            >
+              {isClearingAll ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
+              <span>{isClearingAll ? t("clearingSessionsBtn") : t("clearAllSessionsBtn")}</span>
+            </button>
+          )}
           <button type="button" onClick={()=>setDrawerOpen(true)} className="zp-primary">
             <Plus/><span>{t("newCandidateAuditBtn")}</span>
           </button>
         </div>
       </div>
+      {!activeSessionId && actionError && (
+        <div className="mb-3 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300" role="alert">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
       {!activeSessionId ? <section className="zp-session-list">
         {isLoadingList ? <div className="zp-list-empty"><Loader2 className="animate-spin" aria-label={t("loadingSessions")}/></div>
         : visibleSessions.length===0 ? <p className="zp-list-empty">{t(sessionSearch.trim() ? "noSearchResults" : "emptyListText")}</p>
@@ -282,7 +340,8 @@ export default function RecruiterWorkbench({
           const pill=STATUS_PILL_META[item.status]||STATUS_PILL_META.audited;
           const authScore = Math.max(0, Math.min(100, Math.round(item.authenticity_score ?? 0)));
           const band = authenticityBand(authScore);
-          return <li key={item.session_id}>
+          const isDeleting = deletingId === item.session_id;
+          return <li key={item.session_id} className="zp-session-item">
             <Link href={`/recruiter/${item.session_id}`} className="zp-session-row">
               <div className="flex min-w-0 flex-1 items-center gap-4">
                 <div className="zp-avatar" aria-hidden="true">
@@ -312,6 +371,16 @@ export default function RecruiterWorkbench({
                 <ChevronRight />
               </div>
             </Link>
+            <button
+              type="button"
+              onClick={() => void handleDeleteSession(item)}
+              disabled={isDeleting || isClearingAll}
+              className="zp-row-delete"
+              title={t("deleteSessionBtn")}
+              aria-label={t("deleteSessionAria", { name: item.candidate_name })}
+            >
+              {isDeleting ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
+            </button>
           </li>;
         })}</ul>}
       </section> : (isLoadingSession ? (

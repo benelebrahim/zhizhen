@@ -167,6 +167,16 @@
   .zp-service-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--zp-secondary); }
   .zp-session-list { overflow: hidden; }
   .zp-session-list li + li { border-top: 1px solid var(--zp-border); }
+  .zp-session-item { display: flex; align-items: stretch; }
+  .zp-session-item .zp-session-row { flex: 1; min-width: 0; }
+  .zp-row-delete { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; border-left: 1px solid var(--zp-border); color: var(--zp-secondary); transition: background-color 140ms var(--zp-ease), color 140ms var(--zp-ease); }
+  .zp-row-delete:enabled:hover { background: #fef2f2; color: var(--zp-red); --zp-icon: var(--zp-red); }
+  html.dark .zp-row-delete:enabled:hover { background: rgba(239, 68, 68, 0.14); color: #f87171; --zp-icon: #f87171; }
+  .zp-row-delete:disabled { opacity: 0.45; cursor: not-allowed; }
+  .zp-danger-secondary { color: var(--zp-red); --zp-icon: var(--zp-red); border-color: rgba(224, 46, 64, 0.3); }
+  .zp-danger-secondary:enabled:hover { background: #fef2f2; border-color: rgba(224, 46, 64, 0.55); }
+  html.dark .zp-danger-secondary { color: #f87171; --zp-icon: #f87171; border-color: rgba(248, 113, 113, 0.35); }
+  html.dark .zp-danger-secondary:enabled:hover { background: rgba(239, 68, 68, 0.14); border-color: rgba(248, 113, 113, 0.55); }
   .zp-session-row { display: flex; align-items: center; justify-content: space-between; gap: 40px; min-height: 103px; padding: 16px 20px; }
   .zp-session-row:hover { background: var(--zp-subtle); transform: translateY(-1px); }
   .zp-session-list .zp-session-row:focus-visible { outline-offset: -3px; }

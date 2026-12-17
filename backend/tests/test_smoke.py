@@ -1644,6 +1644,70 @@ def test_generate_multiple_ai_work_samples_preserving_recruiter_custom_slot() ->
     assert full_err.status_code == 400
 
 
+def test_delete_single_session_and_clear_all_sessions() -> None:
+    """DELETE /api/sessions/{id} and DELETE /api/sessions remove sessions & media cleanly."""
+    first = client.post(
+        "/api/sessions",
+        json={
+            "candidate_name": "Candidate One",
+            "target_role": "Backend Engineer",
+            "job_description": "Build Go and Redis services.",
+            "resume_text": "Built Go APIs with 99.9% uptime.",
+            "lang": "en",
+            "audit_result": _sample_audit_dict("delete-test-1"),
+        },
+    )
+    assert first.status_code == 200
+    id1 = first.json()["session_id"]
+
+    second = client.post(
+        "/api/sessions",
+        json={
+            "candidate_name": "Candidate Two",
+            "target_role": "ML Engineer",
+            "job_description": "Train inference pipelines.",
+            "resume_text": "Built PyTorch serving.",
+            "lang": "en",
+            "audit_result": _sample_audit_dict("delete-test-2"),
+        },
+    )
+    assert second.status_code == 200
+    id2 = second.json()["session_id"]
+
+    # Transition session 1 to reading so recording upload is permitted, then attach a dummy recording
+    rec1 = session_store.get_session(id1)
+    assert rec1 is not None
+    session_store.save_session(rec1.model_copy(update={"status": "reading"}))
+
+    up = client.post(
+        f"/api/sessions/{id1}/candidate/recording",
+        files={"recording_file": ("cam.webm", b"\x1a\x45\xdf\xa3dummy-webm", "video/webm")},
+        data={"duration_sec": "12", "mime_type": "video/webm"},
+    )
+    assert up.status_code == 200
+    rec_files = list(session_store.recordings_dir.glob(f"{id1}.*"))
+    assert len(rec_files) == 1
+
+    # Deleting a missing session returns 404
+    missing = client.delete("/api/sessions/does-not-exist-xyz")
+    assert missing.status_code == 404
+
+    # Delete session 1 -> file removed and only session 2 remains
+    del1 = client.delete(f"/api/sessions/{id1}")
+    assert del1.status_code == 200
+    assert del1.json() == {"deleted": True, "session_id": id1}
+    assert list(session_store.recordings_dir.glob(f"{id1}.*")) == []
+
+    remaining = client.get("/api/sessions").json()
+    assert [s["session_id"] for s in remaining] == [id2]
+
+    # Clear all remaining sessions -> returns 0 sessions
+    cleared = client.delete("/api/sessions")
+    assert cleared.status_code == 200
+    assert cleared.json() == {"cleared": True, "deleted_count": 1}
+    assert client.get("/api/sessions").json() == []
+
+
 @pytest.mark.skipif(
     os.getenv("RUN_LIVE_DEEPSEEK_TEST") != "1",
     reason="Set RUN_LIVE_DEEPSEEK_TEST=1 to run live DeepSeek API test",

@@ -374,6 +374,27 @@ class SessionStore:
             self._write_all_unlocked(records)
             return updated
 
+    def delete_session(self, session_id: str) -> Optional[SessionRecord]:
+        with self._lock:
+            records = self._read_all_unlocked()
+            removed: Optional[SessionRecord] = None
+            remaining: list[SessionRecord] = []
+            for rec in records:
+                if rec.session_id == session_id and removed is None:
+                    removed = rec
+                else:
+                    remaining.append(rec)
+            if removed is None:
+                return None
+            self._write_all_unlocked(remaining)
+            return removed
+
+    def clear_all_sessions(self) -> list[SessionRecord]:
+        with self._lock:
+            records = self._read_all_unlocked()
+            self._write_all_unlocked([])
+            return records
+
 
 def get_candidate_samples(session: SessionRecord) -> list[WorkSample]:
     """Ordered list (length N, 1 <= N <= 3) of work samples served to the candidate.

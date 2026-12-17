@@ -9,6 +9,7 @@ import os
 from pathlib import Path as FilePath
 import re
 import secrets
+import shutil
 import time
 from typing import Optional, Union
 import uuid
@@ -32,9 +33,11 @@ from backend.schemas import (
     CandidateSubmitRequest,
     CandidateSubmitResponse,
     CandidateTelemetryAck,
+    ClearSessionsResponse,
     CreateSessionRequest,
     CreateSessionResponse,
     DeleteAttachmentResponse,
+    DeleteSessionResponse,
     DeleteWorkSampleResponse,
     DemoPresetResponse,
     GenerateWorkSamplesRequest,
@@ -342,6 +345,63 @@ async def get_recruiter_session(session_id: str) -> SessionRecord:
         fresh_summary = compute_integrity_summary(session.integrity_events)
         session = session.model_copy(update={"integrity_summary": fresh_summary})
     return session
+
+
+def _cleanup_session_files(session: SessionRecord) -> None:
+    """Remove cached audit, recording file, and attachment directory for a deleted session."""
+    AUDIT_SESSIONS.pop(session.session_id, None)
+
+    if session.recording and session.recording.filename:
+        recordings_dir = session_store.recordings_dir.resolve()
+        file_path = (recordings_dir / session.recording.filename).resolve()
+        if recordings_dir in file_path.parents and file_path.exists() and file_path.is_file():
+            try:
+                file_path.unlink()
+            except OSError as exc:
+                logger.warning("Failed removing recording %s: %s", file_path, exc)
+
+    attachments_dir = session_store.attachments_dir.resolve()
+    sess_dir = _session_attachments_dir(session.session_id).resolve()
+    if attachments_dir in sess_dir.parents and sess_dir.exists():
+        shutil.rmtree(sess_dir, ignore_errors=True)
+
+
+@app.delete("/api/sessions", response_model=ClearSessionsResponse)
+async def clear_recruiter_sessions() -> ClearSessionsResponse:
+    removed = session_store.clear_all_sessions()
+    for rec in removed:
+        _cleanup_session_files(rec)
+    AUDIT_SESSIONS.clear()
+
+    for directory in (session_store.recordings_dir, session_store.attachments_dir):
+        if not directory.exists():
+            continue
+        for child in directory.iterdir():
+            try:
+                if child.is_dir():
+                    shutil.rmtree(child, ignore_errors=True)
+                else:
+                    child.unlink()
+            except OSError as exc:
+                logger.warning("Failed cleaning %s: %s", child, exc)
+
+    return ClearSessionsResponse(cleared=True, deleted_count=len(removed))
+
+
+@app.delete("/api/sessions/{session_id}", response_model=DeleteSessionResponse)
+async def delete_recruiter_session(session_id: str) -> DeleteSessionResponse:
+    deleted = session_store.delete_session(session_id)
+    if deleted is None:
+        raise HTTPException(
+            status_code=404,
+            detail=_err(
+                "zh",
+                f"未找到对应的会话记录（{session_id}）。",
+                f"Session not found ({session_id}).",
+            ),
+        )
+    _cleanup_session_files(deleted)
+    return DeleteSessionResponse(deleted=True, session_id=session_id)
 
 
 @app.post(

@@ -5,8 +5,10 @@ import type {
   CandidateSessionResponse,
   CandidateSubmitRequest,
   CandidateSubmitResponse,
+  ClearSessionsResponse,
   CreateSessionRequest,
   CreateSessionResponse,
+  DeleteSessionResponse,
   DeleteWorkSampleResponse,
   DemoPresetResponse,
   GenerateWorkSamplesResponse,
@@ -147,6 +149,31 @@ export async function createSession(
       "Content-Type": "application/json",
     },
     body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function deleteSession(
+  sessionId: string
+): Promise<DeleteSessionResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/sessions/${encodeURIComponent(sessionId)}`,
+    {
+      method: "DELETE",
+    }
+  );
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res));
+  }
+  return res.json();
+}
+
+export async function clearAllSessions(): Promise<ClearSessionsResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/sessions`, {
+    method: "DELETE",
   });
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res));

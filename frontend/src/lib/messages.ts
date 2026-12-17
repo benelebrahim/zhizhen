@@ -68,6 +68,18 @@ export const messages = {
 
   // Recruiter Sidebar & Session Status Pills
   newCandidateAuditBtn: ["新建候选人核验", "New Candidate Audit"],
+  deleteSessionBtn: ["删除", "Delete"],
+  deleteSessionAria: ["删除候选人 {name} 的会话", "Delete session for {name}"],
+  deleteSessionConfirm: [
+    "确定要永久删除「{name}」的核验会话及关联录像与附件吗？此操作无法撤销。",
+    "Permanently delete the session, recording, and attachments for \"{name}\"? This cannot be undone.",
+  ],
+  clearAllSessionsBtn: ["清空全部会话", "Clear All Sessions"],
+  clearingSessionsBtn: ["清空中…", "Clearing..."],
+  clearAllSessionsConfirm: [
+    "确定要永久清空全部 {count} 条候选人会话及所有录像与附件吗？此操作无法撤销。",
+    "Permanently clear all {count} candidate sessions, recordings, and attachments? This cannot be undone.",
+  ],
   sidebarListHeader: ["候选人核验列表", "Candidate Sessions"],
   sidebarCount: ["共 {count} 人", "{count} total"],
   sidebarEmptyHint: ["暂无候选人记录，点击上方按钮导入首份简历与岗位 JD", "No candidate sessions yet. Click above to import your first CV & JD."],

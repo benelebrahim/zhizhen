@@ -530,3 +530,13 @@ class CandidateRecordingUploadResponse(BaseModel):
 class DeleteAttachmentResponse(BaseModel):
     deleted: Literal[True] = True
     attachment_id: str
+
+
+class DeleteSessionResponse(BaseModel):
+    deleted: Literal[True] = True
+    session_id: str
+
+
+class ClearSessionsResponse(BaseModel):
+    cleared: Literal[True] = True
+    deleted_count: int = 0
