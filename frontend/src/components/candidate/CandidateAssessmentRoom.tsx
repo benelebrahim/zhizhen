@@ -594,8 +594,10 @@ export default function CandidateAssessmentRoom({
   const [cameraErrorKey, setCameraErrorKey] = useState<MessageKey | null>(null);
   const [cameraDisconnected, setCameraDisconnected] = useState(false);
   const [isRecordingVideo, setIsRecordingVideo] = useState(false);
-  // Phone-as-camera QR fallback: only offered when no camera is detected.
+  // Phone-as-camera QR fallback: shown when no physical camera is detected
+  // (ignoring virtual cameras like OBS) or when the candidate clicks to use it.
   const [noCameraDetected, setNoCameraDetected] = useState(false);
+  const [phoneQrRequested, setPhoneQrRequested] = useState(false);
   const [phoneQrSvg, setPhoneQrSvg] = useState<string | null>(null);
   const [phoneCameraStatus, setPhoneCameraStatus] = useState<
     "idle" | "waiting" | "connected" | "failed"
@@ -852,6 +854,7 @@ export default function CandidateAssessmentRoom({
       cameraStreamRef.current = stream;
       setCameraStream(stream);
       setNoCameraDetected(false);
+      setPhoneQrRequested(false);
       setCameraStatus("ready");
       setCameraDisconnected(false);
     } catch (err) {
@@ -874,12 +877,28 @@ export default function CandidateAssessmentRoom({
       } else {
         setCameraErrorKey("cameraErrGeneric");
       }
+      // Re-check devices after failure (e.g. if only OBS / virtual camera exists).
+      if (navigator.mediaDevices?.enumerateDevices) {
+        navigator.mediaDevices
+          .enumerateDevices()
+          .then((devices) => {
+            const hasPhysicalCamera = devices.some(
+              (d) =>
+                d.kind === "videoinput" &&
+                !/\b(obs|virtual\s*cam(?:era)?|vcam|snap\s*camera|manycam|camo|xsplit|nvidia\s*broadcast|iriun|droidcam|epoccam|mmhmm|loom)\b/i.test(
+                  d.label || ""
+                )
+            );
+            if (!hasPhysicalCamera) {
+              setNoCameraDetected(true);
+            }
+          })
+          .catch(() => undefined);
+      }
     }
   }, []);
 
-  // Detect whether this computer has any camera at all. The phone QR
-  // fallback is offered only when none is detected (not on permission
-  // denial or a camera busy in another app).
+  // Detect whether this computer has any physical camera (ignoring virtual cameras like OBS).
   useEffect(() => {
     if (session?.status !== "published") return;
     if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -888,7 +907,13 @@ export default function CandidateAssessmentRoom({
       .enumerateDevices()
       .then((devices) => {
         if (cancelled) return;
-        const hasCamera = devices.some((d) => d.kind === "videoinput");
+        const hasCamera = devices.some(
+          (d) =>
+            d.kind === "videoinput" &&
+            !/\b(obs|virtual\s*cam(?:era)?|vcam|snap\s*camera|manycam|camo|xsplit|nvidia\s*broadcast|iriun|droidcam|epoccam|mmhmm|loom)\b/i.test(
+              d.label || ""
+            )
+        );
         setNoCameraDetected(!hasCamera);
       })
       .catch(() => undefined);
@@ -1118,20 +1143,21 @@ export default function CandidateAssessmentRoom({
     }
   }, [sessionId, proctoring]);
 
-  // Auto-open the QR room as soon as we know there is no local camera.
+  const showPhoneQrPanel =
+    (noCameraDetected || phoneQrRequested) && cameraStatus !== "ready";
+
+  // Auto-open the QR room as soon as no physical camera is found or the user requests it.
   useEffect(() => {
     if (
       session?.status === "published" &&
-      noCameraDetected &&
-      cameraStatus !== "ready" &&
+      showPhoneQrPanel &&
       phoneCameraStatus === "idle"
     ) {
       void startPhoneCameraRoom();
     }
   }, [
     session?.status,
-    noCameraDetected,
-    cameraStatus,
+    showPhoneQrPanel,
     phoneCameraStatus,
     startPhoneCameraRoom,
   ]);
@@ -1808,7 +1834,7 @@ export default function CandidateAssessmentRoom({
                     )}
 
                     {cameraStatus !== "ready" && (
-                      <div className="mt-3.5">
+                      <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
                         <button
                           type="button"
                           onClick={() => void handleEnableCamera()}
@@ -1831,12 +1857,22 @@ export default function CandidateAssessmentRoom({
                             )}
                           </span>
                         </button>
+                        {!showPhoneQrPanel && (
+                          <button
+                            type="button"
+                            onClick={() => setPhoneQrRequested(true)}
+                            data-testid="use-phone-camera-btn"
+                            className="zp-secondary"
+                          >
+                            <span>{t("phoneCameraUseBtn")}</span>
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
 
-                  {/* Phone-as-camera QR fallback: only when no camera detected */}
-                  {noCameraDetected && cameraStatus !== "ready" && (
+                  {/* Phone-as-camera QR fallback */}
+                  {showPhoneQrPanel && (
                     <div
                       data-testid="phone-camera-qr"
                       className="mt-4 flex flex-col items-start gap-4 rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-[#263145] dark:bg-[#0F141A] sm:flex-row"

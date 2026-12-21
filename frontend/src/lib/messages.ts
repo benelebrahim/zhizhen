@@ -589,6 +589,7 @@ export const messages = {
     "Phone connection failed. Check both devices are on the same Wi-Fi, then generate a new QR code.",
   ],
   phoneCameraRetryBtn: ["重新生成二维码", "Generate a new QR code"],
+  phoneCameraUseBtn: ["改用手机当摄像头", "Use phone camera instead"],
   phonePageTitle: ["手机摄像头", "Phone Camera"],
   phonePageDesc: [
     "点击下方按钮并允许摄像头权限，你的手机将作为测评摄像头实时传输画面到电脑。请保持此页面打开、手机与电脑连接同一 Wi-Fi，并把手机放在能拍到你的位置。",
